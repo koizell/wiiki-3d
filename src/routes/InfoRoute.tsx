@@ -60,6 +60,7 @@ interface Seccion {
  * configuración de enrutado antes de publicar. Está anotado en `docs/estado.md`.
  */
 const CONTACTO = 'contacto@wiiki-3d.com';
+const INSTAGRAM = 'https://www.instagram.com/printelite3d/';
 
 /** Las secciones de cada página, en el orden en que se leen. */
 const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metodologia', { titulo: string; secciones: Seccion[] }> = {
@@ -149,14 +150,24 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
            * `CONTACTO` estaba vacío y es incorrecto ahora: la página mentía al revés,
            * diciendo que no había forma de escribir cuando la hay.
            */
-          <p>
-            Escríbenos a{' '}
-            <a href={`mailto:${CONTACTO}`}>
-              <code>{CONTACTO}</code>
-            </a>
-            . Leemos todo lo que llega, y contestamos los errores de la wiki
-            aunque no lleguemos a contestarlo todo lo demás.
-          </p>
+          <>
+            <p>
+              Escríbenos a{' '}
+              <a href={`mailto:${CONTACTO}`}>
+                <code>{CONTACTO}</code>
+              </a>
+              . Leemos todo lo que llega, y contestamos los errores de la wiki
+              aunque no lleguemos a contestarlo todo lo demás.
+            </p>
+            <p>
+              La marca de esta publicación es <strong>PrintElite3D</strong>. También
+              puedes ver lo que publicamos en{' '}
+              <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">
+                Instagram (@printelite3d)
+              </a>
+              .
+            </p>
+          </>
         ),
       },
       {
@@ -415,6 +426,14 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
               <strong>{AUTOR.nombre}</strong> es una publicación independiente sobre impresión 3D. Detrás hay una persona, no un equipo ni una redacción, y puedes escribirle a <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>, el buzón del dominio que llega a quien escribe. Si una guía se equivoca o una fuente cambia, ese correo es la vía directa para corregirlo, y se responde.</p>
             <p>
               No se oculta que haya alguien real detrás: la transparencia es que se puede contactar. Lo que no se publica es su nombre en cada ficha.
+            </p>
+            <p>
+              La marca bajo la que se publica es <strong>PrintElite3D</strong>. Si
+              quieres ver el trabajo fuera de esta wiki, está en{' '}
+              <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">
+                Instagram (@printelite3d)
+              </a>
+              . La firma de las guías sigue siendo <strong>{AUTOR.nombre}</strong>.
             </p>
           </>
         ),
