@@ -33,6 +33,8 @@ import { estadoFilamento, rizaria } from '../lib/maquinas';
 
 /** El valor de un campo de ficha, en texto. `null` = la máquina no lo declara. */
 function valorCampo(maquina: Maquina, campo: (typeof CAMPOS_FICHA)[number]): string | null {
+  if ((campo === 'familia' || campo === 'cerrada')
+    && maquina.origen[campo] !== 'F' && maquina.origen[campo] !== 'T') return null;
   const v = maquina[campo];
   if (v === null || v === undefined) return null;
   switch (campo) {
@@ -48,6 +50,8 @@ function valorCampo(maquina: Maquina, campo: (typeof CAMPOS_FICHA)[number]): str
       return `${v} °C`;   // la etiqueta de la fila ya dice de qué es
     case 'sensorFilamento':
       return v ? 'Sí' : 'No';
+    case 'cerrada':
+      return v ? 'Cerrada' : 'Abierta';
     default:
       return campo === 'familia' ? TEXTO_FAMILIA[v as Familia] : String(v);
   }
@@ -56,14 +60,15 @@ function valorCampo(maquina: Maquina, campo: (typeof CAMPOS_FICHA)[number]): str
 /** La cinemática en palabras de usuario, no el identificador del tipo. */
 const TEXTO_FAMILIA: Record<Familia, string> = {
   'bed-slinger': 'Cama móvil',
-  'corexy-cerrada': 'CoreXY cerrada',
-  'corexy-abierta': 'CoreXY abierta',
+  'corexy-cerrada': 'CoreXY',
+  'corexy-abierta': 'CoreXY',
   resina: 'Resina',
 };
 
 /** La etiqueta de un campo en la ficha. `Partial` porque `CAMPOS_FICHA` sólo lista los campos de ficha, no todas las claves de la máquina. */
 const ETIQUETA: Partial<Record<keyof Maquina, string>> = {
   familia: 'Cinemática',
+  cerrada: 'Cerramiento',
   vol: 'Volumen útil',
   dims: 'Tamaño',
   velMax: 'Velocidad máx.',
@@ -74,13 +79,12 @@ const ETIQUETA: Partial<Record<keyof Maquina, string>> = {
   sensorFilamento: 'Sensor de filamento',
 };
 
-/**
- * Los campos cuyo origen se declara y se muestra. `familia` y `sensorFilamento`
- * no tienen origen: uno es la cinemática (intrínseca al modelo) y el otro un sí/no
- * que declara la ficha. Ponerles una etiqueta de origen sería fingir que alguien
- * los «fichó» con una fuente, que es justo lo que esta página evita.
- */
-const CON_ORIGEN = new Set<string>(['dims', 'vol', 'velMax', 'tNozMax', 'tCamaMax', 'extrusor', 'nivelacion']);
+/** La familia gráfica no verifica la cinemática ni el cerramiento: cada uno lleva su origen. */
+const CON_ORIGEN = new Set<string>(['familia', 'cerrada', 'dims', 'vol', 'velMax', 'tNozMax', 'tCamaMax', 'extrusor', 'nivelacion']);
+const CAMPOS_RESTO: (typeof CAMPOS_FICHA)[number][] = [
+  'cerrada',
+  ...CAMPOS_FICHA.filter((c) => !CAMPOS_CLAVE.includes(c)),
+];
 
 /**
  * Una fila de la ficha: etiqueta, valor y de dónde sale.
@@ -267,15 +271,15 @@ export default function MaquinasRoute({ exportEstatico = false }: { exportEstati
                 La auditoría del 14/10 lo marcó: nueve filas por tarjeta, ocho
                 tarjetas, y para comparar dos máquinas había que recorrerlas
                 enteras. Los cuatro campos de arriba son los que responden a la
-                pregunta de la página; estos cinco son contexto.
+                pregunta de la página; los demás son contexto.
 
                 No se pierde nada: el `<details>` está abierto por HTML cuando se
                 despliega, y las etiquetas de procedencia siguen dentro.
               */}
               <details className="maquina-resto">
-                <summary>Resto de la ficha ({CAMPOS_FICHA.length - CAMPOS_CLAVE.length} campos)</summary>
+                <summary>Resto de la ficha ({CAMPOS_RESTO.length} campos)</summary>
                 <dl className="maquina-campos">
-                  {CAMPOS_FICHA.filter((c) => !CAMPOS_CLAVE.includes(c)).map((campo) => (
+                  {CAMPOS_RESTO.map((campo) => (
                     <FilaCampo key={campo} maquina={m} campo={campo} />
                   ))}
                 </dl>

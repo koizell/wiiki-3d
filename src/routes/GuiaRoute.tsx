@@ -800,8 +800,11 @@ function FueraDeAlcance({ guia }: { guia: Guia }) {
     <section className="etapa etapa--fuera">
       <h2 className="etapa-titulo">Esto no lo resuelve</h2>
       <p className="etapa-intro">
-        Los tres motivos por los que esta guía puede no servirte, y qué hacer en cada
-        caso. Decirlo es lo que hace que las de arriba sean creíbles.
+        {guia.fueraDeAlcance.length}{' '}
+        {guia.fueraDeAlcance.length === 1
+          ? 'motivo por el que esta guía puede no servirte, y qué hacer en ese caso.'
+          : 'motivos por los que esta guía puede no servirte, y qué hacer en cada caso.'}{' '}
+        Decirlo es lo que hace que las de arriba sean creíbles.
       </p>
       <ul className="fuera">
         {guia.fueraDeAlcance.map((f) => (

@@ -208,6 +208,10 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
               legítimo en entregar las páginas y evitar abusos.
             </li>
             <li>
+              <strong>Medir la audiencia con Google Analytics</strong>, según el
+              estado de consentimiento descrito en Cookies y seguimiento.
+            </li>
+            <li>
               <strong>Publicidad</strong>, si se activa: consentimiento, que podrás
               dar o retirar en el aviso.
             </li>
@@ -262,7 +266,7 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
               El envío se realiza primero a un servicio intermedio propio y de ahí al
               servicio de análisis. Dos cosas conviene que sepas: <strong>el
               nombre del archivo forma parte de los metadatos enviados</strong>, y{' '}
-              <strong>los archivos que no se analizan no generan ninguna llamada</strong>.
+              <strong>los archivos que no se analizan no se envían al servicio de clasificación</strong>.
             </p>
           </>
         ),
@@ -272,7 +276,7 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
         cuerpo: (
           <>
             <p>
-              Este sitio mide audiencia con <strong>Google Analytics (GA4)</strong> a través de la etiqueta de Google. En el <strong>Espacio Económico Europeo, Reino Unido y Suiza</strong> la medición se carga con el <strong>consentimiento denegado por defecto</strong>: hasta que lo aceptes, GA4 no instala cookies y sólo cuenta visitas de forma limitada y sin identificarte. <strong>Fuera de esas regiones</strong> la medición se activa por defecto y GA4 puede instalar sus cookies de analítica (<code>_ga</code> y <code>_ga_*</code>) para distinguir visitas y sesiones; puedes borrarlas o bloquearlas desde los controles de tu navegador. El historial de análisis sigue en <strong>IndexedDB</strong>, no en cookies, y no hay cuentas de usuario.
+              Este sitio mide audiencia con <strong>Google Analytics (GA4)</strong> a través de la etiqueta de Google. En el <strong>Espacio Económico Europeo, Reino Unido y Suiza</strong> la configuración inicial de analítica tiene el <strong>consentimiento denegado por defecto</strong>. La etiqueta de medición se carga también en ese estado, que no equivale a ausencia de comunicaciones con Google. <strong>Fuera de esas regiones</strong> la medición se activa por defecto y GA4 puede instalar sus cookies de analítica (<code>_ga</code> y <code>_ga_*</code>) para distinguir visitas y sesiones; puedes borrarlas o bloquearlas desde los controles de tu navegador. El historial de análisis sigue en <strong>IndexedDB</strong>, no en cookies, y no hay cuentas de usuario.
             </p>
             <p>
               El sitio se sirve desde <strong>GitHub Pages</strong>, que como
@@ -288,9 +292,9 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
           <>
             <p>
               <strong>Hoy esta aplicación no muestra publicidad.</strong> El sitio
-              está en revisión de Google AdSense y ya carga su etiqueta —la que
-              entregaría el aviso de consentimiento y los anuncios—, pero no sirve
-              ningún anuncio mientras la revisión no termine.
+              está en revisión de Google AdSense y ya carga su etiqueta. Cargarla
+              no sustituye la configuración ni la comprobación de la gestión del
+              consentimiento antes de activar anuncios.
             </p>
             <p>
               Está previsto publicitar mediante <strong>Google AdSense</strong>. Si
@@ -342,20 +346,25 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
         cuerpo: (
           <>
             <p>
-              Hoy los datos no se comparten con terceros con fines propios, salvo el
-              clasificador al que se envían los metadatos cuando el servicio real está
-              activo. El alojamiento (GitHub Pages) puede tratar datos de conexión para
-              servir el sitio.
+              Google recibe datos de medición mediante Google Analytics, según el
+              estado de consentimiento descrito en Cookies y seguimiento.
+              GitHub Pages puede tratar datos de conexión para servir el sitio.
+              Cuando el servicio real de análisis está activo, su proveedor recibe
+              los metadatos indicados en esta política.
             </p>
             <p>
-              Con la publicidad activada, <strong>Google y sus socios</strong>{' '}
-              recibirán datos y podrán alojarlos en servidores fuera del Espacio
-              Económico Europeo; esas transferencias se amparan en las garantías que
-              ofrece Google. Consulta{' '}
+              Google puede tratar los datos de medición en servidores fuera del
+              Espacio Económico Europeo. Consulta la{' '}
               <a href="https://policies.google.com/privacy/frameworks" target="_blank" rel="noopener noreferrer">
-                sus garantías de transferencia internacional
+                información de Google sobre transferencias internacionales
               </a>
               .
+            </p>
+            <p>
+              Si se activa la publicidad, <strong>Google y sus socios</strong>{' '}
+              podrán recibir datos publicitarios y tratarlos fuera del Espacio
+              Económico Europeo. Este uso futuro es distinto de la medición actual
+              con Google Analytics.
             </p>
           </>
         ),

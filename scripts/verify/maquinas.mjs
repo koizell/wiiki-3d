@@ -12,7 +12,9 @@
  * combinaciones de la tabla de abajo den el estado esperado, y que el veredicto
  * de encaje y el aviso de G-code digan lo que deben.
  *
- * **No comprueba que las cifras sean verdaderas.** Que la Ender 3 V3 KE tenga
+ * **No verifica las fuentes en vivo.** Las regresiones de la auditoría fijan los
+ * valores y enlaces ya contrastados con `wiki/cooked/`, no los validan de nuevo.
+ * Que la Ender 3 V3 KE tenga
  * 300 °C de boquilla lo decide la fuente de `wiki/cooked/`, no este script: aquí
  * sólo se mira que la ficha y la regla sean coherentes entre sí. Una captura
  * verde significa «no se contradice», no «está verificado».
@@ -83,6 +85,44 @@ const p1s = maquinaPorSlug('bambu-p1s');
 const mars = maquinaPorSlug('elegoo-mars-5-ultra');
 const abs = filamentoPorId('abs-gen');
 const pla = filamentoPorId('pla-gen');
+
+// wiki/cooked/rasgos-visuales-mk4s.md · A-001, captura oficial 2026-11-24.
+ok(mk4s.tNozMax === 290, 'MK4S: máximo de boquilla de fábrica 290 °C');
+
+// Auditoría 2026-11-24: rasgos-visuales-{a1,p1s,mk4s}.md en wiki/cooked/.
+// Las dimensiones exteriores son cm; el volumen útil continúa en mm.
+for (const [maquina, dims, vol] of [
+  [a1, [46.5, 41, 43], [256, 256, 256]],
+  [p1s, [38.9, 38.9, 45.8], [256, 256, 256]],
+  [mk4s, [50, 55, 40], [250, 210, 220]],
+]) {
+  ok(JSON.stringify(maquina.dims) === JSON.stringify(dims),
+    `${maquina.slug}: dimensiones exteriores ${dims.join('×')} cm${maquina === mk4s ? ' sin bobina' : ''}`);
+  ok(JSON.stringify(maquina.vol) === JSON.stringify(vol),
+    `${maquina.slug}: conserva volumen útil ${vol.join('×')} mm`);
+}
+
+// Fuentes exactas del brief, contrastadas con los cooked de P1S, AD5X y CORE One.
+for (const [slug, url, titulo] of [
+  ['bambu-p1s', 'https://us.store.bambulab.com/products/p1s', 'Bambu Lab · tienda oficial de la P1S'],
+  ['ad5x', 'https://www.flashforge.com/products/flashforge-ad5x-3d-printer', 'Flashforge · ficha oficial de la AD5X'],
+  ['ad5x', 'https://wiki.flashforge.com/en/ad5x/manual/intro', 'Flashforge · wiki oficial de la AD5X (Core-XY, tres husillos, IFS)'],
+  ['prusa-core-one', 'https://blog.prusa3d.com/introducing-prusa-core-one-fully-enclosed-corexy-3d-printer-with-active-temperature-control_105477/', 'Prusa · presentación de la CORE One original (2024)'],
+]) {
+  const fuente = maquinaPorSlug(slug).fuentes.find((f) => f.url === url);
+  ok(fuente !== undefined, `${slug}: conserva la URL oficial exacta ${url}`);
+  ok(fuente?.titulo === titulo && fuente?.origen === 'F',
+    `${slug}: título preciso y origen fabricante (${titulo})`);
+}
+
+const ad5x = maquinaPorSlug('ad5x');
+ok(ad5x.familia === 'corexy-cerrada' && ad5x.origen.familia === 'P',
+  'AD5X: conserva la familia gráfica interna con origen pendiente');
+ok(ad5x.cerrada === null && ad5x.origen.cerrada === 'P',
+  'AD5X: no afirma cerramiento abierto ni cerrado sin evidencia');
+const coreOne = maquinaPorSlug('prusa-core-one');
+ok(coreOne.dims === null && coreOne.origen.dims === 'P',
+  'CORE One: las dimensiones de un comentario no se atribuyen al fabricante');
 
 ok(estadoFilamento(ender, abs).estado === 'limite-boquilla', 'ABS en la Ender 3 V3 SE (260 °C) es límite de boquilla');
 // Las dos tienen el cerramiento sin verificar: la regla no puede afirmar que

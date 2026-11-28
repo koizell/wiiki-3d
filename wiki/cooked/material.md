@@ -1,12 +1,15 @@
 ---
 titulo: Material
 tema: material
+brief: docs/crecimiento/2026-11-24-brief-correcciones-adsense.md
 fuentes:
   - wiki/raw/material-bambulab-material-table.md
   - wiki/raw/material-bambulab-beginners.md
   - wiki/raw/material-bambulab-shrinkage.md
   - wiki/raw/material-bambulab-drying.md
-cocinado: 2026-10-08
+cocinado: 2026-11-24
+revision: 2
+estado: parcial
 ---
 
 # Material
@@ -125,6 +128,28 @@ cocinado: 2026-10-08
 - **Cámara y heat creep.** Van a `enclosure-y-warping`, no aquí.
 
 ## Relaciones
+
+### Salida editorial confirmada · `material` → `temperatura-hotend`
+
+- **Destino existente:** `src/content/guias/temperatura-hotend.ts`, objeto
+  `temperaturaHotend`, propiedades `slug: 'temperatura-hotend'` y
+  `titulo: 'Temperatura de hotend'`; su `resumen` trata la temperatura de
+  boquilla según el material. El material cocinado de destino existe en
+  `wiki/cooked/temperatura-hotend.md`, apartado «Temperatura de boquilla por
+  material (tabla Bambu Lab)».
+- **Localización de la corrección:** `src/content/guias/material.ts` →
+  `fueraDeAlcance`, entrada `sintoma: 'Temperatura de boquilla específica'`.
+  La frase «La temperatura de boquilla concreta para cada material aún no tiene
+  guía escrita.» no coincide con el archivo de destino existente.
+- **Instrucción al redactor:** conservar esa entrada de fuera de alcance,
+  sustituir la frase de inexistencia por la remisión a la guía de temperatura
+  de hotend y añadir `guia: 'temperatura-hotend'`, como las otras salidas del
+  mismo array. No incorporar rangos ni ajustes de boquilla a `material`.
+- **Alcance y comprobación:** relación editorial entre archivos locales
+  comprobada el 2026-11-24, coherente con «Temperaturas de boquilla específicas»
+  en `## Tirado`. No es una afirmación técnica de fabricante, una nueva
+  validación de las cifras del destino ni aprobación final del revisor.
+  El resto del cooked se conserva sin nuevo cotejo.
 
 | Concepto | Se relaciona con | Cómo |
 |---|---|---|

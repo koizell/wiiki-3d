@@ -1,6 +1,7 @@
 ---
 titulo: Despegue a mitad de impresión (warping, despegue de cama y colapso)
 tema: despegue-a-mitad
+brief: docs/crecimiento/2026-11-24-brief-correcciones-adsense.md
 fuentes:
   - wiki/raw/despegue-a-mitad-bambu-wiki-warping-falling-off-collapsing.md
   - wiki/raw/despegue-a-mitad-bambu-wiki-printed-model-warping.md
@@ -8,10 +9,17 @@ fuentes:
   - wiki/raw/despegue-a-mitad-prusa-forum-adjusting-settings-warping-of-pla.md
   - wiki/raw/despegue-a-mitad-simplify3d-print-quality-warping.md
   - wiki/raw/despegue-a-mitad-simplify3d-print-quality-not-sticking-to-the-bed.md
-cocinado: 2026-10-16
+cocinado: 2026-11-24
+revision: 2
+estado: parcial
 ---
 
 ## Afirmaciones
+
+Los apartados temáticos siguientes conservan los resúmenes anteriores, no citas
+literales. El cotejo limitado del 2026-11-24 añade las transcripciones A-001 y
+A-002 al final de esta sección para las tarjetas `belts` y `adhesivos`.
+No supone un nuevo cotejo del resto del tema ni la aprobación final del revisor.
 
 ### Distinguir el síntoma (Bambu)
 
@@ -93,6 +101,64 @@ cocinado: 2026-10-16
 - Absorción de humedad: si se oyen crujidos/petardeos al imprimir o se ven superficies ásperas, burbujeantes o stringy, el filamento ha absorbido humedad; secar antes de reintentar. Guardar el filamento no usado en bolsas selladas o contenedores herméticos con gel de sílice; Nylon y PC absorben humedad en pocas horas en ambiente húmedo, no dejar en el portabobinas durante la noche. — [Bambu Lab Wiki, "Model Warping, Falling Off, or Collapsing"](https://wiki.bambulab.com/en/filament-acc/filament/print-quality/warping-falling-off-collapsing), capturado 2026-10-16
 - Mantenimiento: revisar residuos en el piñón del extrusor; inspeccionar el tubo PTFE por grietas, amarilleo o bloqueos; confirmar que el cabezal se mueve libremente en X, Y, Z sin tirones ni rozaduras. — [Bambu Lab Wiki, "Model Warping, Falling Off, or Collapsing"](https://wiki.bambulab.com/en/filament-acc/filament/print-quality/warping-falling-off-collapsing), capturado 2026-10-16
 - Superficie PEI: con PETG o PC la adhesión puede ser excesiva y dañar la chapa (riesgo mecánico/químico de la superficie por adherencia excesiva). — [Prusa Knowledge Base, "Warping"](https://help.prusa3d.com/article/warping_2011), capturado 2026-10-16
+
+### A-001 · Correas: transcripción literal para `belts`
+
+- **Dice (transcripción exacta, no el resumen anterior):**
+
+  > Pro Tip — Listen for clicking or rattling: If you hear irregular clicking from the
+  > X or Y axis while printing, your belts are likely loose. A properly tensioned belt
+  > feels like a guitar string — firm, with a slight spring.
+
+  [Consejo: escucha clics o traqueteos. Si oyes clics irregulares del eje X o Y
+  durante la impresión, es probable que las correas estén flojas. Una correa
+  correctamente tensada se siente como una cuerda de guitarra: firme, con una
+  ligera elasticidad.]
+- **Fuente:** `wiki/raw/despegue-a-mitad-bambu-wiki-warping-falling-off-collapsing.md`
+- **URL:** https://wiki.bambulab.com/en/filament-acc/filament/print-quality/warping-falling-off-collapsing
+- **Localización:** «Step 1. Identify What Went Wrong» → «Failure Type 3.
+  Structural Collapse», párrafo «Pro Tip — Listen for clicking or rattling»;
+  líneas 97–99 del raw.
+- **Tipo:** hecho de fabricante (orientación diagnóstica).
+- **Alcance:** clics irregulares de X o Y durante la impresión, en el contexto
+  de colapso estructural de la guía Bambu. El original dice «likely»:
+  no confirma por sí solo que la correa esté floja ni especifica tensión medible
+  o procedimiento de tensado.
+- **Vigencia:** el texto no declara fecha de revisión, versión de firmware ni
+  versión de slicer. Captura del 2026-10-16; cotejo local del 2026-11-24,
+  no comprobación de vigencia en la web.
+- **Confianza:** alta en la fidelidad de la transcripción al raw oficial;
+  el diagnóstico conserva el carácter probable que declara la fuente.
+
+### A-002 · Adhesivo: transcripción literal para `adhesivos`
+
+- **Dice (transcripción exacta, no el resumen anterior):**
+
+  > Glue Stick - The Emergency Adhesion Booster
+  > A standard glue stick applied in a thin, even layer over the build plate
+  > dramatically improves adhesion for stubborn filaments, especially ABS, ASA, PA, and
+  > PC.
+
+  [Pegamento en barra: refuerzo de emergencia de la adhesión. Un pegamento en
+  barra estándar aplicado en una capa fina y uniforme sobre la placa mejora
+  notablemente la adhesión de filamentos difíciles, especialmente ABS, ASA, PA
+  y PC.]
+- **Fuente:** `wiki/raw/despegue-a-mitad-bambu-wiki-warping-falling-off-collapsing.md`
+- **URL:** https://wiki.bambulab.com/en/filament-acc/filament/print-quality/warping-falling-off-collapsing
+- **Localización:** «Step 3. Hardware Tips: Build Surfaces», subtítulo
+  «Glue Stick - The Emergency Adhesion Booster» y su primer párrafo;
+  líneas 223–226 del raw.
+- **Tipo:** hecho de fabricante (recomendación).
+- **Alcance:** capa fina y uniforme de pegamento en barra sobre la placa;
+  destaca ABS, ASA, PA y PC. El fragmento no identifica una chapa concreta,
+  no cuantifica la mejora ni garantiza compatibilidad con todas las superficies.
+  El subtítulo lo presenta como refuerzo de emergencia, no como sustituto de
+  las comprobaciones previas de la guía.
+- **Vigencia:** el texto no declara fecha de revisión, versión de firmware ni
+  versión de slicer. Captura del 2026-10-16; cotejo local del 2026-11-24,
+  no comprobación de vigencia en la web.
+- **Confianza:** alta en la fidelidad de la transcripción al raw oficial;
+  «dramatically» es la valoración del fabricante, no una mejora medida aquí.
 
 ## Contradicciones
 

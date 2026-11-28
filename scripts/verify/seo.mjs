@@ -122,16 +122,21 @@ try {
     if (ruta.startsWith('/wiki/')) {
       const json = await page.locator('#wiki-schema').textContent();
       const guia = GUIAS.find((g) => `/wiki/${g.slug}` === ruta);
-      comprobar(`${ruta}: JSON-LD es un HowTo, no un Article`, () => {
+      comprobar(`${ruta}: JSON-LD describe una WebPage con sus metadatos`, () => {
         const schema = JSON.parse(json);
-        assert.equal(schema['@type'], 'HowTo');
+        assert.equal(schema['@context'], 'https://schema.org');
+        assert.equal(schema['@type'], 'WebPage');
+        assert.equal(schema.url, canonical(ruta));
         assert.equal(schema.mainEntityOfPage, canonical(ruta));
+        assert.equal(schema.name, `${guia.sintoma}: ${guia.titulo}`);
+        assert.equal(schema.description, [guia.resumen, guia.resumenExtra].filter(Boolean).join(' '));
         assert.equal(schema.inLanguage, 'es');
       });
-      comprobar(`${ruta}: los pasos del HowTo son las acciones de la guía`, () => {
+      comprobar(`${ruta}: no presenta acciones condicionadas como pasos universales`, () => {
         const schema = JSON.parse(json);
-        assert.ok(Array.isArray(schema.step) && schema.step.length > 0, 'sin pasos');
-        assert.deepEqual(schema.step.map((s) => s.name), guia.reglas.slice(0, 8).map((r) => r.accion));
+        assert.ok(!Object.hasOwn(schema, 'step'), 'las reglas no son una secuencia universal');
+        assert.ok(!json.includes('HowToStep'));
+        assert.ok(!Object.hasOwn(schema, 'totalTime'), 'totalTime no corresponde a WebPage');
       });
       /*
        * Fecha real y declarada, no inventada.
@@ -139,7 +144,7 @@ try {
        * El formato antiguo no metía fecha porque no había dato de cuándo se
        * escribió cada guía, e inventarla era peor que omitirla. Ahora cada guía
        * declara `actualizado`, que es la última revisión de contenido, y el
-       * HowTo publica `dateModified` con ese valor. **No se publica
+       * WebPage publica `dateModified` con ese valor. **No se publica
        * `datePublished`**: sería convertir la fecha de revisión en fecha de
        * nacimiento. Si alguien vuelve a añadirla, sale aquí.
        */

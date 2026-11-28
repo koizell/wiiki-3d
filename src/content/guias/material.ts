@@ -9,7 +9,7 @@ export const material: Guia = {
   dibujo: 'rugosidad',
   entrada: 'Un filamento que se comporta raro casi nunca es el filamento: es la humedad, la temperatura o la altura de capa. Esta guía separa las tres y te dice qué cambiar según cuál sea la tuya.',
   autor: AUTOR,
-  actualizado: '2026-10-11',
+  actualizado: '2026-11-24',
   minutos: 3,
   campos: ['material'],
   leeDelAnalisis: ['material'],
@@ -314,7 +314,8 @@ export const material: Guia = {
     },
     {
       sintoma: 'Temperatura de boquilla específica',
-      porQue: 'La temperatura de boquilla concreta para cada material aún no tiene guía escrita.',
+      porQue: 'La temperatura de boquilla concreta para cada material está en la guía de temperatura de hotend.',
+      guia: 'temperatura-hotend',
     },
   ],
 

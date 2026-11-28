@@ -69,20 +69,13 @@ export const SEO_PAGINAS: Record<string, SeoPagina> = {
 /**
  * Los metadatos de una guía.
  *
- * ## Por qué el `Article` se ha ido y ahora hay un `HowTo`
+ * El marcado conservador es `WebPage`: las reglas dependen del montaje declarado
+ * y no forman una secuencia universal. Publicarlas como pasos de un `HowTo`
+ * borraría sus condiciones y presentaría acciones incompatibles como una receta.
  *
- * Porque la página ya no es un artículo: es un procedimiento que lleva a una
- * decisión, y el marcado de `Article` prometería algo que no hay —una lectura
- * larga con autor y fecha de revisión—. Lo que sí encaja es `HowTo`, cuyo
- * `step` es exactamente lo que la guía tiene: un diferencial, unas variables y
- * una lista de acciones.
- *
- * La fecha de publicación y la de modificación **no se inventan**. La guía sólo
- * declara `actualizado`, que es la última revisión de contenido, así que el
- * `HowTo` publica `dateModified` con ese valor y **no** `datePublished`: usar la
- * fecha de revisión como fecha de publicación sería afirmar que el artículo nació
- * el día que se corrigió. Sin un dato real de primera publicación, el campo se
- * omite; Google no lo exige.
+ * Sólo se publica la fecha real de revisión (`actualizado`) como `dateModified`.
+ * No hay dato de primera publicación: `datePublished` se omite, no se inventa.
+ * Tampoco se declara `totalTime`, que no corresponde a una `WebPage`.
  */
 export function seoGuia(guia: {
   slug: string;
@@ -103,12 +96,6 @@ export function seoGuia(guia: {
    * nueve palabras no le dice a un buscador de qué trata la página.
    */
   const descripcion = [guia.resumen, guia.resumenExtra].filter(Boolean).join(' ');
-  const pasos = guia.reglas.slice(0, 8).map((r) => ({
-    '@type': 'HowToStep',
-    name: r.accion,
-    text: r.valor ? `${r.accion}: ${r.valor}` : r.accion,
-  }));
-
   return {
     path,
     title: `${guia.sintoma} | ${guia.titulo} | wiiki-3d`,
@@ -116,11 +103,11 @@ export function seoGuia(guia: {
     lastmod: guia.actualizado,
     schema: {
       '@context': 'https://schema.org',
-      '@type': 'HowTo',
+      '@type': 'WebPage',
       name: `${guia.sintoma}: ${guia.titulo}`,
       description: descripcion,
       inLanguage: 'es',
-      totalTime: `PT${guia.minutos}M`,
+      url: `${ORIGEN}${path}`,
       mainEntityOfPage: `${ORIGEN}${path}`,
       author: {
         '@type': 'Organization',
@@ -129,7 +116,6 @@ export function seoGuia(guia: {
       },
       publisher: { '@type': 'Organization', name: 'wiiki-3d' },
       dateModified: guia.actualizado,
-      step: pasos,
     },
   };
 }

@@ -14,7 +14,7 @@ export const despegueAMitad: Guia = {
   entrada:
     'La pieza se despega o tumba a mitad de la impresión. Puede ser que las esquinas se levanten, que la pieza deslice o salte de la cama, o un colapso estructural con las capas superiores corridas. El punto de partida común es el agarre de la primera capa y el enfriamiento, pero el ajuste que arregla cada caso no es el mismo y cambiar la temperatura sin distinguirlos es la forma más directa de no resolver nada.',
   autor: AUTOR,
-  actualizado: '2026-10-21',
+  actualizado: '2026-11-24',
   minutos: 5,
 
   diferencial: {
@@ -426,6 +426,7 @@ export const despegueAMitad: Guia = {
         'Imprimir el primer layer más despacio ayuda a que el plástico se pegue antes de la siguiente capa; Bambu y Simplify3D lo citan como ajuste directo para la adhesión de la primera capa. Suele bastar con ponerla al 50 %.',
       cifra: { valor: '50 %', nota: 'velocidad de primera capa' },
     },
+    // evidencia: A-002
     {
       id: 'adhesivos',
       titulo: 'Adhesivos, cintas y superficies',
@@ -440,7 +441,7 @@ export const despegueAMitad: Guia = {
       cuerpo:
         'Glue stick como booster de emergencia para filamentos tozudos (ABS, ASA, PA, PC), en capa fina y uniforme; también actúa como capa de separación que protege la chapa. PLA suele pegar bien sobre cinta de pintor azul; ABS, sobre Kapton/Polyimide film; BuildTak suele sujetar PLA; el vidrio borosilicato va bien con ABS caliente. Spray de cabello y glue sticks funcionan si todo lo demás falla.',
       cita: {
-        texto: 'Glue stick as an emergency booster for stubborn filaments',
+        texto: 'Glue Stick - The Emergency Adhesion Booster',
         fuente: 'wiki.bambulab.com',
       },
     },
@@ -472,6 +473,7 @@ export const despegueAMitad: Guia = {
         fuente: 'wiki.bambulab.com',
       },
     },
+    // evidencia: A-001
     {
       id: 'belts',
       titulo: 'Correas y su tensión',
@@ -484,7 +486,7 @@ export const despegueAMitad: Guia = {
       cuerpo:
         'Una correa floja produce un clic o traqueteo irregular en los ejes X o Y durante la impresión; una correa bien tensada se siente firme, como una cuerda de guitarra, con ligero rebote. Es la causa principal de capas desplazadas y también entra en el colapso.',
       cita: {
-        texto: 'a properly tensioned belt should feel firm, like a guitar string, with a slight bounce',
+        texto: 'A properly tensioned belt feels like a guitar string — firm, with a slight spring.',
         fuente: 'wiki.bambulab.com',
       },
     },
