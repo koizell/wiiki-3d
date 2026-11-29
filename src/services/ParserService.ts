@@ -1,4 +1,5 @@
 import type { ProjectMetadata, SlicerKind } from './types';
+import { validarTamanoArchivo } from '../lib/limites-archivo.ts';
 
 /**
  * ParserService — extrae los metadatos de impresión de un archivo G-code.
@@ -349,6 +350,7 @@ export async function parseGcode(file: File): Promise<ProjectMetadata> {
     throw new Error(`"${file.name}" no es un archivo G-code válido.`);
   }
 
+  validarTamanoArchivo(file);
   const header = await readGcodeText(file);
   return parseGcodeTexto(header, file.name);
 }

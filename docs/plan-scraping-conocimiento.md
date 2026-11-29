@@ -117,7 +117,7 @@ opencode api get /openapi.json
 ```
 
 La instalación observada es v2.0.22. El directorio implícito de una petición CLI
-se observó como `/home/koizell-dev`, no el repositorio. Por eso toda sesión nueva
+se observó como una ruta local de desarrollo, no el repositorio. Por eso toda sesión nueva
 debe recibir `location.directory` explícito con la raíz real del proyecto.
 
 Contrato v2 publicado consultado:
@@ -136,7 +136,7 @@ Ejemplo de **cuerpo**, no de comando que deba ejecutarse al leer este plan:
 {
   "title": "Wiki 3D — trabajo acotado",
   "agent": "build",
-  "location": { "directory": "/home/koizell-dev/proyectos/wiiki-3d" },
+  "location": { "directory": "<ruta-local-de-desarrollo>/wiiki-3d" },
   "model": { "providerID": "opencode", "id": "space-bunny-free", "variant": "max" }
 }
 ```

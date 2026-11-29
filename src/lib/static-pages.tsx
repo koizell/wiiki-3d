@@ -241,6 +241,7 @@ export function paginasEstaticas(): { seo: SeoPagina; html: string }[] {
     SEO_PAGINAS['/privacidad'],
     SEO_PAGINAS['/autor'],
     SEO_PAGINAS['/metodologia'],
+    SEO_PAGINAS['/terminos'],
     SEO_PAGINAS['/maquinas'],
     ...GUIAS.map(seoGuia),
   ];
@@ -261,6 +262,7 @@ export function paginasEstaticas(): { seo: SeoPagina; html: string }[] {
                 <Route path="/privacidad" element={<InfoRoute pagina="privacidad" />} />
                 <Route path="/autor" element={<InfoRoute pagina="autor" />} />
                 <Route path="/metodologia" element={<InfoRoute pagina="metodologia" />} />
+                <Route path="/terminos" element={<InfoRoute pagina="terminos" />} />
                 <Route path="/maquinas" element={<MaquinasRoute exportEstatico />} />
               </Routes>
             </Pagina>

@@ -115,13 +115,11 @@
 
       Se declaran dos estados por defecto, y el orden importa:
 
-      1. Para el EEE, Reino Unido y Suiza —donde el aviso europeo es
-         obligatorio— todo queda denegado hasta que la persona acepte. El aviso
-         europeo actualiza el estado con Consent Mode avanzado.
-      2. Para el resto del mundo la analítica se concede por defecto: allí no
-         hay aviso que la habilite y, sin este segundo estado, GA4 aceptaría los
-         hits pero no poblaría los informes. La publicidad sigue denegada hasta
-         que exista un consentimiento que la habilite.
+      1. Para el EEE, Reino Unido y Suiza la analítica queda denegada por
+         defecto. Este build no incluye un aviso que actualice ese estado.
+      2. Para el resto del mundo la analítica se concede por defecto en esta
+         configuración. La publicidad sigue denegada hasta que exista un
+         consentimiento que la habilite.
 
       El parámetro `region` usa códigos ISO 3166-2 y lo resuelve la etiqueta con
       la ubicación de la persona: no hay petición de geolocalización propia. La
@@ -129,56 +127,67 @@
       (EEE), el Reino Unido y Suiza. Si el ámbito del aviso cambia, esta lista y
       la política de privacidad se cambian a la vez.
     -->
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        window.dataLayer.push(arguments);
-      }
-      gtag('consent', 'default', {
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
-        analytics_storage: 'denied',
-        region: [
-          'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE',
-          'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT',
-          'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'GB', 'CH',
-        ],
-        wait_for_update: 500,
-      });
-      gtag('consent', 'default', {
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
-        analytics_storage: 'granted',
-      });
-    </script>
-    <!--
-      Etiqueta de AdSense. Aún no sirve anuncios (el sitio está en revisión),
-      pero es imprescindible desde ya: sin ella Google no puede mostrar el
-      aviso europeo de consentimiento (requisito de «Privacidad y mensajes»).
-    -->
-    <script
-      async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1976099124866284"
-      crossorigin="anonymous"
-    ></script>
+    <script id="ga4-loader">
+      (() => {
+        const GA_ID = 'G-6W0LKP3ETS';
+        let consentimientoInicializado = false;
+        let ga4Iniciado = false;
 
+        function cargarGA4() {
+          const pathname = window.location.pathname
+            .split(/[?#]/, 1)[0]
+            .replace(/\/+$/, '') || '/';
+          const privada = pathname === '/historial' || pathname === '/proyectos';
+          window[`ga-disable-${GA_ID}`] = privada;
+
+          if (privada || ga4Iniciado) return;
+
+          if (!consentimientoInicializado) {
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = window.gtag || function gtag() {
+              window.dataLayer.push(arguments);
+            };
+            window.gtag('consent', 'default', {
+              ad_storage: 'denied',
+              ad_user_data: 'denied',
+              ad_personalization: 'denied',
+              analytics_storage: 'denied',
+              region: [
+                'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE',
+                'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT',
+                'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'GB', 'CH',
+              ],
+              wait_for_update: 500,
+            });
+            window.gtag('consent', 'default', {
+              ad_storage: 'denied',
+              ad_user_data: 'denied',
+              ad_personalization: 'denied',
+              analytics_storage: 'granted',
+            });
+            consentimientoInicializado = true;
+          }
+
+          ga4Iniciado = true;
+          if (!document.querySelector('script[data-ga4]')) {
+            const etiqueta = document.createElement('script');
+            etiqueta.async = true;
+            etiqueta.dataset.ga4 = '';
+            etiqueta.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+            document.head.appendChild(etiqueta);
+          }
+          window.gtag('js', new Date());
+          window.gtag('config', GA_ID);
+        }
+
+        window.__cargarGA4 = cargarGA4;
+        cargarGA4();
+      })();
+    </script>
     <!--
       Medida de audiencia: GA4 (ID real en GA_ID; el snippet ya se inyecta).
       Runbook manual en docs/medicion-setup.md.
     -->
-    <script>
-      const GA_ID = 'G-6W0LKP3ETS';
-      if (GA_ID !== 'G-XXXXXXXXXX') {
-        const etiqueta = document.createElement('script');
-        etiqueta.async = true;
-        etiqueta.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-        document.head.appendChild(etiqueta);
-        gtag('js', new Date());
-        gtag('config', GA_ID);
-      }
-    </script>
   </head>
   <body>
     <div id="root"></div>

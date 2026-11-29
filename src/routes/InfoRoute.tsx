@@ -17,10 +17,11 @@ import { AUTOR } from '../content/guias/autor';
  *
  * No pueden afirmar cosas que no sean ciertas. Concretamente, este archivo **no
  * dice que la aplicación no mande datos a nadie**, porque no es verdad: al subir un
- * G-code envía sus metadatos —incluido el nombre del archivo— al clasificador de
- * Jev. Tampoco dice que no habrá cookies, porque en cuanto haya publicidad las
- * habrá: puesto el script de AdSense, algunas dejan de ser nuestras. Sí dice lo que
- * no hay hoy, y lo que habría mañana, distinguiéndolo.
+ * G-code envía sólo el material, la temperatura de cama, la altura de capa y la
+ * configuración de soportes y voladizos al clasificador de Jev. El nombre del
+ * archivo y los demás metadatos no se envían. Tampoco promete ausencia de cookies:
+ * GA4 puede instalarlas en rutas públicas. La etiqueta externa de AdSense permanece
+ * retirada. Sí dice lo que no hay hoy, y lo que habría mañana, distinguiéndolo.
  */
 
 /** Una sección de una de estas páginas. */
@@ -63,7 +64,7 @@ const CONTACTO = 'contacto@wiiki-3d.com';
 const INSTAGRAM = 'https://www.instagram.com/printelite3d/';
 
 /** Las secciones de cada página, en el orden en que se leen. */
-const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metodologia', { titulo: string; secciones: Seccion[] }> = {
+const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metodologia' | 'terminos', { titulo: string; secciones: Seccion[] }> = {
   'acerca-de': {
     titulo: 'Acerca de wiiki-3d',
     secciones: [
@@ -91,12 +92,16 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
         cuerpo: (
           <p>
             Al leer un G-code, wiiki-3d extrae los metadatos. En demostración local
-            no los envía a un clasificador. En modo real envía <strong>sólo esos
-            metadatos</strong> al servicio de clasificación configurado. El archivo
-            entero no se envía, pero <strong>el nombre del archivo sí forma parte
-            del envío en modo real</strong>. Las
-            STL y los 3MF no se analizan y no generan ninguna llamada. Está
-            detallado en la <Link to="/privacidad">política de privacidad</Link>.
+            no los envía a un clasificador. En modo real envía sólo el material, la
+            temperatura de cama, la altura de capa y la configuración de soportes y
+            voladizos al servicio de clasificación configurado. El archivo entero,
+            el nombre del archivo y los demás metadatos no se envían. Las STL se
+            visualizan en 3D y reciben una revisión local de la malla; los OBJ sólo se
+            visualizan. Ninguno genera un diagnóstico de G-code ni llamadas al
+            clasificador. Un 3MF que sólo contiene una malla se visualiza sin
+            análisis. Un 3MF de proyecto con G-code incorporado se analiza como
+            G-code y, en modo real, puede enviar esos mismos cinco campos al servicio
+            configurado. Está detallado en la <Link to="/privacidad">política de privacidad</Link>.
           </p>
         ),
       },
@@ -233,11 +238,10 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
         titulo: 'Conservación',
         cuerpo: (
           <p>
-            El historial permanece en tu navegador hasta que lo borres. Los metadatos
-            enviados al clasificador se usan para responder y no se conservan con fines
-            propios más allá de esa respuesta. Los registros de conexión del
-            alojamiento se conservan el tiempo que exijan la ley y la operación del
-            servicio.
+            El historial permanece en tu navegador hasta que lo borres. Los plazos
+            de conservación del proveedor del clasificador no están acreditados desde
+            este repositorio. Los registros de conexión del alojamiento se conservan
+            el tiempo que exijan la ley y la operación del servicio.
           </p>
         ),
       },
@@ -254,7 +258,7 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
             </p>
             <p>
               Cerrar la pestaña no borra ese historial. Puedes eliminar una entrada
-              o vaciarlo desde <Link to="/historial">Historial</Link>, o borrar los
+              o vaciarlo desde <Link to="/historial" reloadDocument>Historial</Link>, o borrar los
               datos del sitio en tu navegador. El navegador también puede eliminar
               estos datos; si no permite el almacenamiento, el historial no funciona.
               No hay cuentas de usuario.
@@ -267,17 +271,21 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
         cuerpo: (
           <>
             <p>
-              Al subir un archivo <strong>G-code</strong>, la aplicación envía sus
-              metadatos de impresión —material, temperaturas, altura de capa, tiempo
-              y filamento— a un servicio de análisis cuando está configurado el servicio real; en
-              caso contrario, la clasificación se calcula localmente y no se
+              Al subir un <strong>G-code</strong> —o abrir un 3MF de proyecto que lo
+              lleva incorporado—, la aplicación envía sólo el material, la
+              temperatura de cama, la altura de capa y la configuración de soportes y
+              voladizos a un servicio de análisis cuando está configurado el servicio
+              real; en caso contrario, la clasificación se calcula localmente y no se
               hace ese envío.
             </p>
             <p>
               El envío se realiza primero a un servicio intermedio propio y de ahí al
-              servicio de análisis. Dos cosas conviene que sepas: <strong>el
-              nombre del archivo forma parte de los metadatos enviados</strong>, y{' '}
-              <strong>los archivos que no se analizan no se envían al servicio de clasificación</strong>.
+              servicio de análisis. El nombre del archivo y los metadatos no
+              relacionados con esos cinco campos no se envían. Los archivos que no se
+              analizan no se envían al servicio de clasificación. Los 3MF de sólo
+              malla y los OBJ no se analizan; los STL reciben una revisión local de
+              malla. Ninguno de estos formatos se analiza como G-code ni se envía al
+              servicio de clasificación.
             </p>
           </>
         ),
@@ -287,7 +295,7 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
         cuerpo: (
           <>
             <p>
-              Este sitio mide audiencia con <strong>Google Analytics (GA4)</strong> a través de la etiqueta de Google. En el <strong>Espacio Económico Europeo, Reino Unido y Suiza</strong> la configuración inicial de analítica tiene el <strong>consentimiento denegado por defecto</strong>. La etiqueta de medición se carga también en ese estado, que no equivale a ausencia de comunicaciones con Google. <strong>Fuera de esas regiones</strong> la medición se activa por defecto y GA4 puede instalar sus cookies de analítica (<code>_ga</code> y <code>_ga_*</code>) para distinguir visitas y sesiones; puedes borrarlas o bloquearlas desde los controles de tu navegador. El historial de análisis sigue en <strong>IndexedDB</strong>, no en cookies, y no hay cuentas de usuario.
+              Este sitio mide audiencia con <strong>Google Analytics (GA4)</strong> a través de la etiqueta de Google. GA4 no se carga en las rutas <code>/historial</code> y <code>/proyectos</code>. En el <strong>Espacio Económico Europeo, Reino Unido y Suiza</strong> la configuración inicial de analítica tiene el <strong>consentimiento denegado por defecto</strong>. La etiqueta de medición se carga también en ese estado, que no equivale a ausencia de comunicaciones con Google. <strong>Fuera de esas regiones</strong> la medición se activa por defecto y GA4 puede instalar sus cookies de analítica (<code>_ga</code> y <code>_ga_*</code>) para distinguir visitas y sesiones; puedes borrarlas o bloquearlas desde los controles de tu navegador. El historial de análisis sigue en <strong>IndexedDB</strong>, no en cookies, y no hay cuentas de usuario.
             </p>
             <p>
               El sitio se sirve desde <strong>GitHub Pages</strong>, que como
@@ -302,10 +310,11 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
         cuerpo: (
           <>
             <p>
-              <strong>Hoy esta aplicación no muestra publicidad.</strong> El sitio
-              está en revisión de Google AdSense y ya carga su etiqueta. Cargarla
-              no sustituye la configuración ni la comprobación de la gestión del
-              consentimiento antes de activar anuncios.
+              <strong>Este build no añade bloques de anuncios ni activa publicidad.</strong>{' '}
+              La etiqueta externa de AdSense permanece retirada hasta que exista una
+              gestión de consentimiento verificada y exclusiones de Auto ads comprobadas;
+              la visualización efectiva de anuncios y la configuración de Auto ads siguen
+              pendientes de verificación humana y de cuenta.
             </p>
             <p>
               Está previsto publicitar mediante <strong>Google AdSense</strong>. Si
@@ -340,7 +349,7 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
               </a>
               , y qué cookies acepta este sitio desde los controles de tu navegador.
               Borrar el historial local no depende de ningún servidor: está en{' '}
-              <Link to="/historial">Historial</Link>.
+              <Link to="/historial" reloadDocument>Historial</Link>.
             </p>
             <p>
               Lo que un editor tiene que declarar sobre el consentimiento está en{' '}
@@ -397,7 +406,7 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
             </p>
             <p>
               Como el historial vive en tu navegador, el control más directo es local:
-              bórralo desde <Link to="/historial">Historial</Link>.
+              bórralo desde <Link to="/historial" reloadDocument>Historial</Link>.
             </p>
           </>
         ),
@@ -574,7 +583,7 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
         cuerpo: (
           <>
             <p>
-              <Link to="/taller">El análisis de G-code</Link> se ejecuta en tu navegador y lee lo que el archivo
+              <Link to="/">El análisis de G-code</Link> se ejecuta en tu navegador y lee lo que el archivo
               dice: material, temperaturas, altura de capa, filamento y tiempo. No adivina
               la marca de la máquina ni la calidad de la impresión.
             </p>
@@ -582,6 +591,117 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
               La calculadora de coste usa los gramos del archivo y el precio que tú
               indicas; no incluye electricidad, mano de obra ni amortización. Son límites
               del cálculo, no letra pequeña.
+            </p>
+          </>
+        ),
+      },
+    ],
+  },
+  terminos: {
+    titulo: 'Términos de servicio',
+    secciones: [
+      {
+        titulo: 'Qué ofrece wiiki-3d',
+        cuerpo: (
+          <>
+            <p>
+              wiiki-3d es una aplicación web para analizar archivos G-code y archivos
+              3MF con G-code incorporado, visualizar modelos STL, 3MF y OBJ, calcular el
+              coste de material a partir de los gramos del archivo y consultar guías de
+              impresión 3D con sus fuentes. Se ofrece tal cual está, sin garantía de
+              disponibilidad continua ni de ausencia de errores.
+            </p>
+            <p>
+              El análisis se ejecuta en tu navegador. El archivo completo no se envía
+              para guardarlo. En modo real se envían sólo cinco campos al servicio de
+              clasificación, como se detalla en la{' '}
+              <Link to="/privacidad">política de privacidad</Link>.
+            </p>
+          </>
+        ),
+      },
+      {
+        titulo: 'Uso aceptable',
+        cuerpo: (
+          <>
+            <p>
+              Puedes usar la herramienta para tus propios archivos y fines personales o
+              profesionales. No puedes usarla para intentar vulnerar el servicio, enviar
+              archivos maliciosos, realizar ingeniería inversa del clasificador ni
+              automatizar peticiones de forma que degrade el servicio para otros.
+            </p>
+            <p>
+              Los resultados del análisis son una orientación basada en los metadatos
+              del archivo. No sustituyen la verificación de tu impresora, tu slicer ni
+              tus ajustes. La decisión final de imprimir, y sus consecuencias, son tuyas.
+            </p>
+          </>
+        ),
+      },
+      {
+        titulo: 'Propiedad intelectual',
+        cuerpo: (
+          <>
+            <p>
+              El código de la aplicación, el diseño y las guías de la wiki son propiedad
+              de wiiki-3d. Puedes citar fragmentos de las guías con atribución y enlace
+              a la fuente. Las guías incluyen citas de terceros (fabricantes y foros)
+              que pertenecen a sus autores y se reproducen con fines informativos.
+            </p>
+            <p>
+              Los archivos que subes siguen siendo tuyos. wiiki-3d no reclama derechos
+              sobre ellos y no los almacena.
+            </p>
+          </>
+        ),
+      },
+      {
+        titulo: 'Limitación de responsabilidad',
+        cuerpo: (
+          <>
+            <p>
+              wiiki-3d no se hace responsable de los daños derivados del uso de la
+              herramienta, de la interpretación de sus resultados ni de las decisiones de
+              impresión tomadas a partir de ellos. Tampoco responde de la pérdida de
+              datos locales, ya que el historial vive en tu navegador y puede borrarse
+              por acción tuya o del propio navegador.
+            </p>
+            <p>
+              Las guías declaran sus fuentes y sus límites. Cuando una guía se equivoca,
+              se corrige y se actualiza la fecha, pero no se garantiza que todo el
+              contenido esté completo o libre de errores en todo momento.
+            </p>
+          </>
+        ),
+      },
+      {
+        titulo: 'Servicio de terceros',
+        cuerpo: (
+          <>
+            <p>
+              La aplicación puede usar servicios de terceros (alojamiento, analítica,
+              clasificación) sujetos a sus propios términos. El uso de esos servicios se
+              rige por sus condiciones, además de por esta política. La lista de
+              destinatarios está en la{' '}
+              <Link to="/privacidad">política de privacidad</Link>.
+            </p>
+          </>
+        ),
+      },
+      {
+        titulo: 'Cambios y contacto',
+        cuerpo: (
+          <>
+            <p>
+              Estos términos pueden actualizarse. Los cambios significativos se
+              reflejarán en esta página antes de que entren en vigor. Para cualquier
+              consulta o reclamación, escribe a{' '}
+              <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>.
+            </p>
+            <p>
+              Estos términos se rigen por la legislación española. Para cualquier
+              controversia, las partes se someten a los juzgados y tribunales que
+              correspondan.
             </p>
           </>
         ),

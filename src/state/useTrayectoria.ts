@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { analizarGcodeDeArchivo, type Trayectoria } from '../services/GcodeTrayectoria';
+import { ErrorLimiteArchivo, validarTamanoArchivo } from '../lib/limites-archivo.ts';
 
 /**
  * La trayectoria del G-code que se ha subido.
@@ -30,7 +31,11 @@ export function useTrayectoria(file: File | null): EstadoTrayectoria {
 
     let vivo = true;
 
-    analizarGcodeDeArchivo(file)
+    const leer = async () => {
+      validarTamanoArchivo(file);
+      return analizarGcodeDeArchivo(file);
+    };
+    leer()
       .then((trayectoria) => {
         if (!vivo) return;
         setResultado({ archivo: file, estado: { fase: 'lista', trayectoria } });
@@ -41,7 +46,9 @@ export function useTrayectoria(file: File | null): EstadoTrayectoria {
           archivo: file,
           estado: {
             fase: 'error',
-            mensaje: error instanceof Error ? error.message : 'No se ha podido leer el G-code.',
+            mensaje: error instanceof ErrorLimiteArchivo
+              ? error.message
+              : error instanceof Error ? error.message : 'No se ha podido leer el G-code.',
           },
         });
       });

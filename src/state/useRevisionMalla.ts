@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FileType } from '../lib/files'
 import type { AnalisisMalla, ResumenReparacion, SesionMalla } from '../services/reparacionMalla'
 import type { ProgressEvent } from 'meshfix-wasm'
+import { LIMITE_STL_BYTES, validarStlArchivo, validarTamanoArchivo } from '../lib/limites-archivo.ts'
 
 /** MB decimales: 1 MB = 1.000.000 bytes. */
 export const LIMITE_AVISO_MB = 60
-export const LIMITE_RECHAZO_MB = 150
+export const LIMITE_RECHAZO_MB = LIMITE_STL_BYTES / 1_000_000
 
 export type FaseRevisionMalla = 'inactivo' | 'analizando' | 'listo' | 'reparando' | 'reparado' | 'error'
 export interface RevisionMalla {
@@ -54,7 +55,11 @@ export function useRevisionMalla(file: File | null, fileType: FileType | null): 
       const inicial = { ...vacio, fase: 'analizando' as const, avisoTamano: aviso(file) }
       publicar(inicial)
       try {
-        if (file.size > LIMITE_RECHAZO_MB * 1_000_000) throw new Error('El STL supera el límite de 150 MB.')
+        validarTamanoArchivo(file)
+        await validarStlArchivo(file, {}, () => {
+          if (!actual.activo || actual.controller.signal.aborted) throw new Error('Sesión de malla cancelada')
+        })
+        if (!actual.activo) return
         const buffer = await file.arrayBuffer()
         if (!actual.activo) return
         const { crearSesionMalla } = await import('../services/reparacionMalla')
@@ -89,7 +94,11 @@ export function useRevisionMalla(file: File | null, fileType: FileType | null): 
       actualizar(d => ({ ...d, fase: 'reparando', progreso: null, error: null }))
       try {
         if (!actual.session) {
-          if (actual.file.size > LIMITE_RECHAZO_MB * 1_000_000) throw new Error('El STL supera el límite de 150 MB.')
+          validarTamanoArchivo(actual.file)
+          await validarStlArchivo(actual.file, {}, () => {
+            if (!actual.activo || actual.controller.signal.aborted) throw new Error('Sesión de malla cancelada')
+          })
+          if (!actual.activo) return
           const buffer = await actual.file.arrayBuffer()
           if (!actual.activo) return
           const { crearSesionMalla } = await import('../services/reparacionMalla')

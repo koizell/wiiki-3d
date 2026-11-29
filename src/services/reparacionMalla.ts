@@ -1,5 +1,6 @@
 import type { MeshAnalysis, MeshIssue, RepairResult, FillHolesResult, ProgressEvent, HoleInfo } from 'meshfix-wasm'
 import { validarSTL } from '../lib/stl-binario'
+import { validarTamanoSTL } from '../lib/limites-archivo.ts'
 
 export interface AnalisisMalla {
   bytesAdicionales: number
@@ -158,6 +159,7 @@ export async function crearSesionMalla(opciones: OpcionesSesionMalla = {}): Prom
   return {
     analizar(buffer) {
       return exclusiva(async () => {
+        validarTamanoSTL(buffer)
         const finBinario = await validarSTL(buffer, check)
         const copia = buffer.slice(0, finBinario)
         const motor = await crearMotor()

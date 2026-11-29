@@ -17,6 +17,7 @@ import AnalysisPanel from './components/AnalysisPanel';import RielWiki from './c
 import { IconoInicio, IconoProyectos, IconoTaller, IconoWiki } from './components/NavIconos';
 import SiteFooter from './components/SiteFooter';
 import RouteSeo from './components/RouteSeo';
+import AnalyticsRoute from './components/AnalyticsRoute';
 import { articuloParaCampo } from './lib/wiki-campos';
 import { MODO_CLASIFICACION } from './services/JevService';
 import { AnalysisProvider } from './state/AnalysisContext';
@@ -118,6 +119,7 @@ const RUTAS_DESPLAZABLES = [
   /^\/privacidad$/,
   /^\/autor$/,
   /^\/metodologia$/,
+  /^\/terminos$/,
   /^\/maquinas$/,
   /^\/taller$/,
   /^\/historial$/,
@@ -262,7 +264,7 @@ function AppShell() {
                   </NavLink>
                 </li>
                 <li>
-                  <NavLink to="/proyectos" className={() => 'nav-item'}>
+                  <NavLink to="/proyectos" reloadDocument className={() => 'nav-item'}>
                     <IconoProyectos className="nav-icon" />
                     Proyectos
                   </NavLink>
@@ -423,6 +425,7 @@ function App() {
       <ProveedorGuia>
         <BrowserRouter>
           <RouteSeo />
+          <AnalyticsRoute />
           <Routes>
             <Route element={<AppShell />}>
               <Route path="/" element={<UploadRoute />} />
@@ -455,6 +458,7 @@ function App() {
               <Route path="/privacidad" element={<InfoRoute pagina="privacidad" />} />
               <Route path="/autor" element={<InfoRoute pagina="autor" />} />
               <Route path="/metodologia" element={<InfoRoute pagina="metodologia" />} />
+              <Route path="/terminos" element={<InfoRoute pagina="terminos" />} />
               <Route path="/maquinas" element={<MaquinasRoute />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

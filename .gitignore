@@ -106,3 +106,6 @@ graphify-out/
 # Maquetas del compañero visual de brainstorming (superpowers). No se versionan.
 .superpowers/
 .local/
+
+# Artefacto temporal de meshfix; no es una fuente ni un resultado versionable.
+/result.json

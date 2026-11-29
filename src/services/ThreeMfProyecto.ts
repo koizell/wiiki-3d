@@ -24,6 +24,7 @@
  * la sabe abrir `three` sin que nosotros la toquemos.
  */
 import { unzip, unzipSync } from 'three/examples/jsm/libs/fflate.module.js';
+import { ErrorLimiteArchivo, validarZip3mf } from '../lib/limites-archivo.ts';
 
 /** Lo que se ha encontrado dentro de un 3MF. */
 export interface Proyecto3mf {
@@ -38,17 +39,21 @@ export interface Proyecto3mf {
   placas: string[];
 }
 
-/** El nombre de las entradas que llevan el G-code de una placa. */
-const PLACA_GCODE = /^Metadata\/plate_(\d+)\.gcode$/;
-
 /**
  * Abre un 3MF y busca su G-code.
  *
  * @param datos El contenido del archivo.
  */
 export function leerProyecto3mf(datos: ArrayBuffer): Proyecto3mf {
-  const zip = unzipSync(new Uint8Array(datos));
-  return delZip(zip);
+  const validacion = validarZip3mf(datos);
+  const primera = validacion.placas[0];
+  if (!primera) return { gcode: null, placas: [] };
+  try {
+    const zip = unzipSync(new Uint8Array(datos), { filter: (fichero) => fichero.name === primera });
+    return delPrimeraPlaca(zip, validacion.placas, primera);
+  } catch (error) {
+    throw errorZip(error);
+  }
 }
 
 /**
@@ -64,38 +69,36 @@ export function leerProyecto3mf(datos: ArrayBuffer): Proyecto3mf {
  * @param datos El contenido del archivo.
  */
 export function leerProyecto3mfAsync(datos: ArrayBuffer): Promise<Proyecto3mf> {
+  const validacion = validarZip3mf(datos);
+  const primera = validacion.placas[0];
+  if (!primera) return Promise.resolve({ gcode: null, placas: [] });
   return new Promise((resolver, rechazar) => {
-    unzip(new Uint8Array(datos), { filter: (fichero) => PLACA_GCODE.test(fichero.name) }, (error, zip) => {
+    unzip(new Uint8Array(datos), { filter: (fichero) => fichero.name === primera }, (error, zip) => {
       if (error) {
-        rechazar(error);
+        rechazar(errorZip(error));
         return;
       }
-      // El filtro deja pasar sólo los G-code, pero `unzip` puede devolver
-      // además las entradas que no se han descomprimido; se ignoran.
-      resolver(delZip(zip));
+      try {
+        resolver(delPrimeraPlaca(zip, validacion.placas, primera));
+      } catch (error) {
+        rechazar(errorZip(error));
+      }
     });
   });
 }
 
-/** El G-code y las placas de un ZIP ya abierto. */
-function delZip(zip: Record<string, Uint8Array>): Proyecto3mf {
-  const placas = Object.keys(zip)
-    .filter((nombre) => PLACA_GCODE.test(nombre))
-    .sort((a, b) => numeroDePlaca(a) - numeroDePlaca(b));
-
-  if (placas.length === 0) {
-    return { gcode: null, placas: [] };
-  }
-
-  const primero = zip[placas[0]];
-  return {
-    gcode: new TextDecoder().decode(primero),
-    placas,
-  };
+/** Decodifica sólo la primera placa; las demás quedan como nombres declarados. */
+function delPrimeraPlaca(
+  zip: Record<string, Uint8Array>,
+  placas: string[],
+  primera: string,
+): Proyecto3mf {
+  const datos = zip[primera];
+  if (!datos) throw new ErrorLimiteArchivo('ZIP_3MF_METADATOS', 'El archivo 3MF tiene metadatos ZIP inválidos.');
+  return { gcode: new TextDecoder().decode(datos), placas };
 }
 
-/** El número de placa de una entrada `Metadata/plate_N.gcode`. */
-function numeroDePlaca(nombre: string): number {
-  const match = PLACA_GCODE.exec(nombre);
-  return match ? Number(match[1]) : 0;
+function errorZip(error: unknown): ErrorLimiteArchivo {
+  if (error instanceof ErrorLimiteArchivo) return error;
+  return new ErrorLimiteArchivo('ZIP_3MF_METADATOS', 'El archivo 3MF tiene metadatos ZIP inválidos.');
 }

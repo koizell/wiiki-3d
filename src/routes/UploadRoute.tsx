@@ -51,13 +51,14 @@ const LazyViewer3D = lazy(() => import("../components/Viewer3D"));
  */
 function UploadRoute() {
   const revision = useOutletContext<EstadoRevisionMalla>();
-  const { file, fileType, metadata, trayectoria, classification, status } = useAnalysis();
+  const { file, fileType, metadata, trayectoria, classification, status, error } = useAnalysis();
   const { clearFile, openFilePicker, loadFile } = useAnalysisActions();
   const [arrastrando, setArrastrando] = useState(false);
   const [errorSubida, setErrorSubida] = useState('');
 
   const viewerFormat = isViewerFormat(fileType) ? fileType : null;
   const showGcodeNotice = fileType === "gcode";
+  const errorLimiteVisible = status === "error" && !!error && (!file || (!showGcodeNotice && fileType !== "3mf"));
 
   /*
    * El veredicto se levanta cuando hay algo grande delante.
@@ -91,7 +92,7 @@ function UploadRoute() {
    * - `trayectoria` es la del **3MF de proyecto**: viene del contexto —porque
    *   analizaró el mismo G-code que va dentro— y se dibuja **encima de la malla**.
    */
-  const trayectoriaSuelta = useTrayectoria(showGcodeNotice ? file : null);
+  const trayectoriaSuelta = useTrayectoria(showGcodeNotice && status !== "error" ? file : null);
   const showUnsupported = fileType === "unknown";
 
   /*
@@ -140,6 +141,7 @@ function UploadRoute() {
   if (!file) {
     return (
       <div className="inicio-ruta">
+        {errorLimiteVisible && <p className="panel-error" role="alert">{error}</p>}
         {/*
           El orden, y por qué.
 
@@ -190,7 +192,7 @@ function UploadRoute() {
                <strong>G-code:</strong> consulta material, temperaturas, gramos y tiempo.
     </p>
     <p>
-      <strong>STL:</strong> visor 3D y revisión local de la malla. <strong>3MF:</strong> visor 3D; los proyectos pueden incluir datos de impresión.
+      <strong>STL:</strong> visor 3D y revisión local de la malla. <strong>3MF:</strong> visor 3D; los proyectos pueden incluir datos de impresión. <strong>OBJ:</strong> visor 3D.
     </p>
     <button
       type="button"
@@ -211,6 +213,7 @@ function UploadRoute() {
 
   return (
     <>
+       {errorLimiteVisible && <p className="panel-error" role="alert">{error}</p>}
        <div className={showGcodeNotice ? 'analisis-trabajo' : `viewer-container${fileType === 'stl' ? ' viewer-container--stl' : ''}`}>
          {/*
            Cabecera de plano de la ruta (§5 y §7.2 de la spec).
@@ -240,7 +243,7 @@ function UploadRoute() {
           valor deja de ser decorativo: sin él, el `<h1>` mide 2em, que en esta
           base son 32 px en vez de 14,4, y la fila de `.file-info` crece.
         */}
-          <h1 className="file-name">Archivo: {file.name}</h1>
+          <h1 className="file-name">Archivo: {metadata?.filename ?? file.name}</h1>
           <button className="btn-fantasma" onClick={clearFile} aria-label="Cerrar archivo">
             X
           </button>

@@ -141,11 +141,61 @@ try {
     assert.doesNotMatch(cookies, /sin identificarte|an[oó]nim[oa]s?|no (?:envía|realiza|hace) (?:ninguna )?solicitud/i);
     assert.match(privacidad, /href="https:\/\/policies.google.com\/privacy"/);
   });
-  comprobar('privacidad: cargar AdSense no se presenta como garantía de CMP', () => {
-    assert.match(anuncios, /no muestra publicidad/);
-    assert.match(anuncios, /ya carga su etiqueta/);
+  comprobar('privacidad: el build no activa publicidad y la etiqueta externa permanece retirada', () => {
+    assert.match(anuncios, /Este build no añade bloques de anuncios ni activa publicidad/);
+    assert.match(anuncios, /etiqueta externa de AdSense permanece retirada/);
+    assert.match(anuncios, /hasta que exista una gestión de consentimiento verificada y exclusiones de Auto ads comprobadas/);
+    assert.match(anuncios, /visualización efectiva de anuncios y la configuración de Auto ads siguen pendientes de verificación humana y de cuenta/);
+    assert.doesNotMatch(anuncios, /ya carga su etiqueta/);
+    assert.doesNotMatch(anuncios, /Hoy esta aplicación no muestra publicidad/);
     assert.doesNotMatch(anuncios, /entregaría el aviso|garantiza|asegura|mostrará el aviso/);
     assert.match(anuncios, /Antes de activar anuncios/);
+  });
+
+  const { default: Inicio } = await vite.ssrLoadModule('/src/components/Inicio.tsx');
+  const acerca = texto(render(Info, { pagina: 'acerca-de' }));
+  const privacidadTexto = texto(render(Info, { pagina: 'privacidad' }));
+  const metodologia = render(Info, { pagina: 'metodologia' });
+  const inicio = texto(render(Inicio, { interactivo: false }));
+
+  comprobar('formatos: STL revisa la malla local, OBJ visualiza y 3MF distingue malla de proyecto', () => {
+    assert.match(acerca, /Las STL se visualizan en 3D y reciben una revisión local de la malla/);
+    assert.match(acerca, /los OBJ sólo se visualizan/);
+    assert.match(acerca, /Ninguno genera un diagnóstico de G-code ni llamadas al clasificador/);
+    assert.match(acerca, /3MF que sólo contiene una malla se visualiza sin análisis/);
+    assert.match(acerca, /3MF de proyecto con G-code incorporado se analiza como G-code/);
+    assert.doesNotMatch(acerca, /Las STL y los 3MF no se analizan/);
+  });
+
+  comprobar('privacidad: STL tiene revisión local y sólo G-code directo o de proyecto se clasifica', () => {
+    assert.match(privacidadTexto, /G-code —o abrir un 3MF de proyecto que lo lleva incorporado—/);
+    assert.match(privacidadTexto, /Los 3MF de sólo malla y los OBJ no se analizan/);
+    assert.match(privacidadTexto, /los STL reciben una revisión local de malla/);
+    assert.match(privacidadTexto, /Ninguno de estos formatos se analiza como G-code ni se envía al servicio de clasificación/);
+    assert.doesNotMatch(privacidadTexto, /Los STL no se analizan\./);
+  });
+
+  comprobar('portada: FAQ declara OBJ y una sola explicación del 3MF de sólo malla', () => {
+    assert.match(inicio, /STL, OBJ y 3MF/);
+    assert.match(inicio, /3MF de proyecto con G-code incorporado se analiza como G-code/);
+    assert.equal((inicio.match(/de sólo malla sólo se visualiza/g) ?? []).length, 1);
+    assert.match(inicio, /no genera un diagnóstico/);
+    assert.equal((render(Inicio, { interactivo: false }).match(/class="inicio-pregunta"/g) ?? []).length, 5);
+  });
+
+  comprobar('portada: FAQ explica el origen del G-code cuyos metadatos pueden salir', () => {
+    assert.match(inicio, /Pueden venir de un G-code directo o del G-code extraído de un 3MF de proyecto/);
+  });
+
+  comprobar('portada: FAQ no promete envío del nombre de archivo y enumera el envío mínimo', () => {
+    assert.doesNotMatch(inicio, /el nombre del archivo, que forma parte de ellos/);
+    assert.match(inicio, /material, temperatura de cama, altura de capa y configuración de soportes\/voladizos/);
+    assert.match(inicio, /El nombre del archivo no se envía/);
+  });
+
+  comprobar('metodología: el enlace del analizador apunta a la portada', () => {
+    assert.match(metodologia, /<a href="\/"[^>]*>El análisis de G-code<\/a>/);
+    assert.doesNotMatch(metodologia, /<a href="\/taller"[^>]*>El análisis de G-code<\/a>/);
   });
 } finally {
   await vite.close();

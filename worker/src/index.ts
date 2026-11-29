@@ -39,6 +39,9 @@ const JEV_API_URL = 'https://www.jevai.org/api/v1/decisions';
 /** Única ruta expuesta. Cualquier otra devuelve 404. */
 const CLASSIFY_PATH = '/classify';
 
+/** Máximo documentado por Jev: 32 KiB, contados en bytes reales. */
+const MAX_REQUEST_BODY_BYTES = 32_768;
+
 /**
  * Cabeceras CORS para el origen permitido.
  *
@@ -94,6 +97,44 @@ function isOriginAllowed(request: Request, allowed: string): boolean {
   return request.headers.get('Origin') === allowed;
 }
 
+/**
+ * Lee un cuerpo como bytes sin acumular más del límite permitido.
+ *
+ * Devuelve `null` en cuanto se supera el límite y cancela el stream para no
+ * seguir consumiendo un cuerpo potencialmente ilimitado.
+ */
+async function readBoundedBody(request: Request): Promise<Uint8Array | null> {
+  if (!request.body) return new Uint8Array();
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      total += value.byteLength;
+      if (total > MAX_REQUEST_BODY_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
 export default {
   /**
    * Punto de entrada del Worker.
@@ -142,31 +183,53 @@ export default {
       );
     }
 
-    // 5. Log de entrada y reenvío.
+    // 5. Límite de cuerpo, log de entrada y reenvío.
     //
     // TEMPORAL (diagnóstico del 502). Hasta ahora `wrangler tail` solo mostraba
     // «Ok», que es el resultado de la invocación y no el estado HTTP: un Worker
     // que devuelve una Response 502 también es «Ok». Sin un log explícito no
     // había forma de distinguir un 502 del Worker de un 502 reenviado desde Jev.
     //
-    // El body se lee una sola vez y se reutiliza: un `Request` solo puede leerse
-    // una vez, así que medirlo aquí y volver a leerlo en el `fetch` fallaría.
-    // Se mide en bytes de verdad y no en caracteres porque el payload lleva
-    // acentos y `String.length` los contaría como uno solo.
+    // `Content-Length` permite rechazar sin leer. Si falta o no es fiable, el
+    // stream se cuenta por bytes reales y se cancela al superar el límite; nunca
+    // se acumula un cuerpo ilimitado. Los bytes se reutilizan para no leer dos
+    // veces un `Request`, cuyo cuerpo es de un solo uso.
     //
     // Nunca se registra la API key ni el contenido de la petición: solo su
     // tamaño, que basta para distinguir "no llegó nada" de "llegó algo ilegible".
-    let requestBody: string;
+    const contentLength = request.headers.get('Content-Length');
+    if (contentLength !== null) {
+      if (!/^\d+$/.test(contentLength)) {
+        return json({ error: 'Petición no válida.' }, 400, env.ALLOWED_ORIGIN);
+      }
+      if (Number(contentLength) > MAX_REQUEST_BODY_BYTES) {
+        return json(
+          { error: 'El cuerpo de la petición supera el límite de 32 KiB.' },
+          413,
+          env.ALLOWED_ORIGIN
+        );
+      }
+    }
+
+    let requestBytes: Uint8Array | null;
     try {
-      requestBody = await request.text();
+      requestBytes = await readBoundedBody(request);
     } catch (error) {
       console.error('No se pudo leer el cuerpo de la petición:', error);
       return json({ error: 'Petición no válida.' }, 400, env.ALLOWED_ORIGIN);
     }
+    if (requestBytes === null) {
+      return json(
+        { error: 'El cuerpo de la petición supera el límite de 32 KiB.' },
+        413,
+        env.ALLOWED_ORIGIN
+      );
+    }
 
+    const requestBody = new TextDecoder().decode(requestBytes);
     console.log(
       `[jev] ${request.method} ${url.pathname} origin=${request.headers.get('Origin') ?? '(none)'} — ` +
-        `entrada: ${new TextEncoder().encode(requestBody).length} bytes`
+        `entrada: ${requestBytes.byteLength} bytes`
     );
 
     // El body se pasa tal cual sin parsear: este Worker no valida el contrato de

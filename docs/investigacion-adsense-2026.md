@@ -1,5 +1,12 @@
 # Por qué Google AdSense rechaza sitios y qué exige para aprobarlos (2026)
 
+> **Nota de vigencia · 2026-11-28.** Esta investigación conserva las fuentes y el
+> contexto de su redacción. Para requisitos operativos actuales, especialmente la
+> versión de TCF que exige Google, usa
+> [`docs/medicion-setup.md`](medicion-setup.md) y
+> [`docs/mapa-anuncios.md`](mapa-anuncios.md), que dejan la comprobación de cuenta
+> explícitamente pendiente.
+
 **Fechas.** *AdSense Program policies*: "Last updated: **August 4, 2026**" ([1](https://support.google.com/adsense/answer/48182)). Guía de Search sobre IA: "Last updated **2026-10-01**" ([2](https://developers.google.com/search/docs/fundamentals/using-gen-ai-content)). Registro de anuncios hasta el **11 sep 2026** ([3](https://support.google.com/adsense/announcements/9189068)). Las páginas de ayuda de AdSense no publican fecha propia.
 
 ## 1. "Low value content": definición operativa y disparadores

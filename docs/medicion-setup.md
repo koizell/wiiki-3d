@@ -1,20 +1,21 @@
 # Puesta en marcha de la medición
 
 > Runbook de los pasos que **sólo puede hacer una persona con las cuentas**.
-> La parte de código está hecha: GA4 con Consent Mode v2 y la etiqueta de
-> AdSense viven en `index.html`, y el sitemap se genera solo en cada build.
-> Última revisión: **2026-10-16**.
+> GA4 y Consent Mode v2 están declarados en `index.html`; la etiqueta externa de
+> AdSense permanece retirada temporalmente. El sitemap se genera solo en cada
+> build. Esto es evidencia de código, no de comportamiento regional o de cuenta.
+> Última revisión: **2026-11-28**.
 
 ## Lo que ya está hecho
 
 | Pieza | Estado |
 |---|---|
-| Consent Mode v2: los cuatro parámetros, `denied` por defecto | En `index.html`, declarados antes de que cargue cualquier etiqueta de Google |
-| Etiqueta de AdSense (`adsbygoogle.js`) | En `index.html`. Sin ella Google no puede entregar el aviso europeo de consentimiento; aún no sirve anuncios |
-| Etiqueta de GA4 (`G-6W0LKP3ETS`) | En `index.html`; recoge en **modo limitado** hasta que haya consentimiento |
+| Consent Mode v2: los cuatro parámetros | En `index.html`, declarados antes de cualquier etiqueta de Google: `denied` por defecto en EEE, Reino Unido y Suiza; fuera, `analytics_storage` pasa a `granted` y la publicidad sigue `denied`. Efecto real: **PENDIENTE** de captura humana |
+| Etiqueta externa de AdSense (`adsbygoogle.js`) | **RETIRADA** temporalmente de `index.html` y del HTML exportado. La prueba pública del 2026-11-28 observó la descarga del script y una petición publicitaria con respuesta 200 **antes de retirarla**: es evidencia histórica de red, no del build actual, de la CMP, de la cuenta ni de un anuncio visible. Este build no añade bloques ni activa publicidad; la visualización efectiva y Auto ads siguen **PENDIENTES** de verificación humana y de cuenta |
+| Etiqueta de GA4 (`G-6W0LKP3ETS`) | En `index.html`; el código concede analítica fuera de EEE, Reino Unido y Suiza. Comportamiento real: **PENDIENTE** de captura humana |
 | `dist/sitemap.xml` con URLs canónicas y `lastmod` | Lo genera `scripts/export-static.mjs` en cada build |
 | `dist/robots.txt` con la línea `Sitemap:` | Ya presente |
-| Verificación de propiedad de AdSense | Meta `google-adsense-account`; pagos completos y `ads.txt` correcto |
+| Verificación de propiedad de AdSense | Meta `google-adsense-account`; **PENDIENTE de verificación en cuenta** y `ads.txt` correcto |
 | Search Console | Propiedad de dominio verificada **por CNAME**; sitemap enviado |
 
 ## Paso 1 · GA4 ✅
@@ -49,6 +50,41 @@ De la investigación propia (`docs/investigacion-gsc-ga4-2026.md`), el calendari
 | 3 | Core Web Vitals (LCP sobre todo: aquí el bundle del visor pesa) |
 | 4 | Consultas reales, país, enlaces |
 
+## Matriz de evidencia regional
+
+Todas las observaciones están **PENDIENTES** hasta que una persona las capture.
+Los valores declarados en `index.html` indican qué comprobar, no qué ha ocurrido ya.
+El Study (`docs/crecimiento/2026-11-28-estudio-adsense-craft-anything.md`) no
+accedió a cuentas y Clean Room no conservó HTML, peticiones ni scripts; no aporta
+evidencia regional de CMP.
+
+| Región | Aviso | Aceptar/rechazar | Retirar | Persistencia | Red/cookies | Consent Mode | Estado de evidencia |
+|---|---|---|---|---|---|---|---|
+| EEE | PENDIENTE — aparición, texto y ámbito | PENDIENTE — ambos controles y su efecto | PENDIENTE — acceso y resultado | PENDIENTE — recarga y sesión nueva | PENDIENTE — peticiones y cookies antes y después | PENDIENTE — estado inicial, TCString y actualización al elegir | **PENDIENTE** |
+| Reino Unido | PENDIENTE — aparición, texto y ámbito | PENDIENTE — ambos controles y su efecto | PENDIENTE — acceso y resultado | PENDIENTE — recarga y sesión nueva | PENDIENTE — peticiones y cookies antes y después | PENDIENTE — estado inicial, TCString y actualización al elegir | **PENDIENTE** |
+| Suiza | PENDIENTE — aparición, texto y ámbito | PENDIENTE — ambos controles y su efecto | PENDIENTE — acceso y resultado | PENDIENTE — recarga y sesión nueva | PENDIENTE — peticiones y cookies antes y después | PENDIENTE — estado inicial, TCString y actualización al elegir | **PENDIENTE** |
+| Fuera de EEE, Reino Unido y Suiza | PENDIENTE — confirmar ausencia en condiciones normales | PENDIENTE — confirmar si no hay elección; capturarla si aparece | PENDIENTE — identificar la vía, si existe | PENDIENTE — recarga y sesión nueva | PENDIENTE — peticiones y cookies antes y después | PENDIENTE — contrastar `analytics_storage: granted` y publicidad `denied` con `dataLayer` y red | **PENDIENTE** |
+
+Captura mínima por región: fecha, país/región, capturas del aviso y de los
+controles, estado de `dataLayer`, TCString cuando exista, y peticiones/cookies
+antes y después de aceptar, rechazar y retirar. Si el aviso no existe, capturar
+su ausencia y registrar «no aplica» en la columna de aviso. Si no existen
+controles de aceptar, rechazar o retirar, registrar «no aplica» en esas casillas
+con la evidencia correspondiente. Probar primero en la región natural y luego,
+si hace falta forzar el aviso, en incógnito con
+`https://wiiki-3d.com/?fc=alwaysshow&fctype=gdpr`. La URL forzada no sustituye la
+comprobación regional natural ni demuestra la configuración de la cuenta.
+
+## Puertas de AdSense
+
+- **Puerta previa a solicitar revisión:** CMP regional, Consent Mode y exclusiones
+  de Auto ads, todo con evidencia según `docs/mapa-anuncios.md` §6. Sólo después se
+  reintroduce la etiqueta externa y se verifica su entrega en app y exportación
+  estática. Sigue **PENDIENTE**.
+- **Después de aprobación, antes de activar o colocar anuncios:** revisar
+  emplazamientos e interferencias, actualizar la privacidad y publicar/medir
+  según `docs/mapa-anuncios.md` §7.
+
 ## La regla que conecta esto con el contenido
 
 **Las guías siguientes salen de las consultas reales, no del plan.** El plan
@@ -60,22 +96,24 @@ estimación disponible.
 
 ## Lo que falta y no es automático
 
-- **El mensaje europeo de consentimiento (CMP).** Se configura a mano en
-  AdSense → «Privacidad y mensajes» (la CMP de Google está en la lista de
-  certificadas y su mensaje soporta TCF v2.3). Solo se muestra a visitantes del
-  EEE, Reino Unido y Suiza; fuera de ahí el estado queda `denied` y la medición
-  sigue en modo limitado. El sitio ya está listo (etiqueta de AdSense + Consent
-  Mode v2): con *advanced mode* —el que se activa en la configuración del
-  mensaje— el aviso actualiza el consentimiento sin tocar la página.
-  Para probarlo desde aquí, con el mensaje ya publicado:
-  `https://wiiki-3d.com/?fc=alwaysshow&fctype=gdpr` (en incógnito; fuerza el
-  aviso aunque la región de quien mira no lo pida). Si algún día se quiere
-  medición completa en Latinoamérica, la vía es un `default` de Consent Mode
-  por región más un matiz en la política de privacidad.
-- **Solicitar la revisión de AdSense.** Cuando el mensaje esté publicado y el
-  repaso final pase: *Confirmo que he resuelto los problemas* + *Solicitar
-  revisión*. **No borrar el sitio ni volver a añadirlo** si se rechaza: se
-  corrige sobre la misma ficha.
+- **El mensaje europeo de consentimiento (CMP): PENDIENTE; NO ACREDITADO.** Se
+  configura a mano en AdSense → «Privacidad y mensajes» (la CMP de Google está en
+  la lista de certificadas y su mensaje usa la versión TCF que corresponda a la
+  integración; verificarla en la consola). El código declara los cuatro
+  parámetros en `denied` para EEE, Reino Unido y Suiza, con
+  `wait_for_update: 500`; fuera de esas regiones concede `analytics_storage` y
+  mantiene `denied` los tres parámetros de publicidad. Por tanto, fuera no es
+  correcto decir que la medición queda limitada. La etiqueta externa permanece
+  retirada; la meta, `ads.txt` y estos valores por defecto no demuestran que la
+  CMP esté configurada ni que actualice el consentimiento con *advanced mode*:
+  ambos comportamientos siguen **PENDIENTES** de captura humana. Cuando el mensaje
+  esté publicado, probar en
+  incógnito con `https://wiiki-3d.com/?fc=alwaysshow&fctype=gdpr` y completar la
+  matriz regional; esa URL fuerza el aviso, pero no prueba la región natural.
+- **Solicitar la revisión de AdSense.** Cuando la puerta previa de
+  `docs/mapa-anuncios.md` §6 esté cerrada con evidencia y el repaso final pase:
+  *Confirmo que he resuelto los problemas* + *Solicitar revisión*. **No borrar
+  el sitio ni volver a añadirlo** si se rechaza: se corrige sobre la misma ficha.
 - **DMARC** (no es medición, pero vive en el mismo cuaderno): falta el registro
   `_dmarc` con `p=none` en el DNS de Name.com.
 - **Recargar la API de Jev** (el clasificador real sigue en modo demo). No

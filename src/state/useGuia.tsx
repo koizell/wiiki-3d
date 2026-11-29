@@ -50,7 +50,10 @@ export function ProveedorGuia({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const limpiar = useCallback(() => setElegidas({}), []);
+  const limpiar = useCallback(() => {
+    setElegidas({});
+    setDiferencial({});
+  }, []);
 
   /*
    * Contestar una comprobación del diferencial.

@@ -43,6 +43,16 @@
  * real hay cientos de miles de movimientos.
  */
 
+import {
+  ErrorLimiteArchivo,
+  LIMITE_GCODE_MOVIMIENTOS,
+  iterarLineasGcodeArchivo,
+  iterarLineasGcodeTexto,
+  validarGcodeArchivo,
+  validarGcodeTexto,
+  type LimitesGcode,
+} from '../lib/limites-archivo.ts';
+
 /** Un movimiento de la cabeza, con su extrusión y su contexto. */
 export interface Tramo {
   /** La X de destino, en milímetros de cama. */
@@ -255,8 +265,10 @@ class Lector {
   diametro: number;
   /** La densidad del filamento que declara la cabecera, en g/cm³. */
   densidad: number;
+  /** Defensa en el lector: el preflight ya ha comprobado este presupuesto. */
+  private limiteMovimientos: number;
 
-  constructor() {
+  constructor(limiteMovimientos: number) {
     this.tramos = [];
     this.capas = [];
     this.x = 0;
@@ -288,6 +300,7 @@ class Lector {
     // calcular el caudal, y el caudal es la cifra que decide si la máquina puede.
     this.diametro = 1.75;
     this.densidad = 1.24;
+    this.limiteMovimientos = limiteMovimientos;
   }
 
   /** Lee una línea del archivo. */
@@ -392,6 +405,12 @@ class Lector {
       return;
     }
 
+    if (this.movimientos >= this.limiteMovimientos) {
+      throw new ErrorLimiteArchivo(
+        'GCODE_MOVIMIENTOS',
+        `El archivo G-code supera el límite de ${new Intl.NumberFormat('es-ES').format(this.limiteMovimientos)} movimientos.`,
+      );
+    }
     this.movimientos += 1;
     const esArco = op === 'G2' || op === 'G3';
     if (esArco) this.arcos += 1;
@@ -518,35 +537,30 @@ class Lector {
     });
   }
 
-  /** El resultado. */
+  /** El resultado, agregado en una pasada sobre los tramos. */
   resultado() {
-    // Los tipos que se leen **después** del primer tramo de la capa no están en la
-    // lista de la capa: se las añade aquí, porque en el G-code el marcador va
-    // justo antes de los movimientos que le pertenecen.
-    for (const capa of this.capas) {
-      const tipos = new Set<string>();
-      let primerTramo = true;
-      for (const tramo of this.tramos) {
-        if (tramo.capa !== capa.indice) continue;
-        if (tramo.tipo) tipos.add(tramo.tipo);
-        // La Z de la capa es la del primer movimiento que la compone: el slicer
-        // marca el cambio **antes** de mover la cabeza, así que la Z del marcador
-        // es siempre la de la capa anterior.
-        if (primerTramo && !capa.zFijada) capa.z = tramo.z;
-        primerTramo = false;
+    const tiposPorCapa = new Map<number, Set<string>>();
+    const primeraZ = new Map<number, number>();
+    for (const tramo of this.tramos) {
+      if (tramo.tipo) {
+        const tipos = tiposPorCapa.get(tramo.capa) ?? new Set<string>();
+        tipos.add(tramo.tipo);
+        tiposPorCapa.set(tramo.capa, tipos);
       }
-      capa.tipos = [...tipos];
+      if (!primeraZ.has(tramo.capa)) primeraZ.set(tramo.capa, tramo.z);
     }
-
-    const caja = this.caja;
-    if (!Number.isFinite(caja.min.x)) {
-      caja.min = { x: 0, y: 0, z: 0 };
-      caja.max = { x: 0, y: 0, z: 0 };
-    }
+    const capas = this.capas.map((capa) => ({
+      ...capa,
+      tipos: [...(tiposPorCapa.get(capa.indice) ?? [])],
+      z: capa.zFijada ? capa.z : (primeraZ.get(capa.indice) ?? capa.z),
+    }));
+    const caja = Number.isFinite(this.caja.min.x)
+      ? this.caja
+      : { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };
 
     return {
       tramos: this.tramos,
-      capas: this.capas,
+      capas,
       caja,
       filamento: this.filamento,
       depositado: this.depositado,
@@ -572,11 +586,10 @@ class Lector {
  *
  * @param texto El G-code entero.
  */
-export function analizarGcode(texto: string): Trayectoria {
-  const lector = new Lector();
-  for (const linea of texto.split('\n')) {
-    lector.linea(linea);
-  }
+export function analizarGcode(texto: string, opciones: LimitesGcode = {}): Trayectoria {
+  validarGcodeTexto(texto, opciones);
+  const lector = new Lector(opciones.movimientos ?? LIMITE_GCODE_MOVIMIENTOS);
+  for (const linea of iterarLineasGcodeTexto(texto, opciones.linea)) lector.linea(linea);
   return lector.resultado();
 }
 
@@ -589,23 +602,9 @@ export function analizarGcode(texto: string): Trayectoria {
  *
  * @param file El archivo `.gcode` o `.gco`.
  */
-export async function analizarGcodeDeArchivo(file: File): Promise<Trayectoria> {
-  const lector = new Lector();
-  const lectorTexto = new TextDecoder();
-  let resto = '';
-
-  const trozos = file.stream().getReader();
-  for (;;) {
-    const { done, value } = await trozos.read();
-    if (done) break;
-    const texto = resto + lectorTexto.decode(value, { stream: true });
-    const lineas = texto.split('\n');
-    // La última parte puede estar a medias: se queda para el siguiente trozo.
-    resto = lineas.pop() ?? '';
-    for (const linea of lineas) lector.linea(linea);
-  }
-  resto += lectorTexto.decode();
-  if (resto) lector.linea(resto);
-
+export async function analizarGcodeDeArchivo(file: File, opciones: LimitesGcode = {}): Promise<Trayectoria> {
+  await validarGcodeArchivo(file, opciones);
+  const lector = new Lector(opciones.movimientos ?? LIMITE_GCODE_MOVIMIENTOS);
+  for await (const linea of iterarLineasGcodeArchivo(file, opciones.linea)) lector.linea(linea);
   return lector.resultado();
 }

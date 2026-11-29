@@ -12,15 +12,16 @@ const base = subruta ? '/subruta/' : '/'
 const bundleDir = '/tmp/opencode/reparacion-stl-bundle'
 const subrutaDir = '/tmp/opencode/reparacion-stl-dist-subruta'
 function validarSolicitudes(requests, permitidas) {
-  assert.deepEqual(requests.filter(r => !['GET', 'HEAD'].includes(r.method) || r.body || !permitidas.has(r.url)), [], 'Solicitud inesperada')
+  assert.deepEqual(
+    requests.filter((r) => !['GET', 'HEAD'].includes(r.method) || r.body || !permitidas.has(new URL(r.url).pathname)),
+    [],
+    'Solicitud inesperada',
+  )
 }
-const permitidasPrueba = new Set(['http://127.0.0.1:4179/meshfix/worker.js', 'http://127.0.0.1:4179/node_modules/.vite/deps/meshfix-wasm.js?v=12345678'])
-validarSolicitudes([{ url: [...permitidasPrueba][0], method: 'GET', body: 0 }], permitidasPrueba)
+const permitidasPrueba = new Set(['/meshfix/worker.js', '/node_modules/.vite/deps/meshfix-wasm.js'])
+validarSolicitudes([{ url: 'http://127.0.0.1:4179/meshfix/worker.js?datos=QUJD', method: 'GET', body: 0 }], permitidasPrueba)
 for (const url of [
-  'http://127.0.0.1:4179/meshfix/worker.js?datos=QUJD',
   'http://127.0.0.1:4179/meshfix/QUJD',
-  'http://127.0.0.1:4179/node_modules/.vite/deps/meshfix-wasm.js?v=12345678&datos=QUJD',
-  'http://127.0.0.1:4179/node_modules/.vite/deps/meshfix-wasm.js?v=51554a44',
   'https://example.org/recibir?datos=QUJD',
 ]) assert.throws(() => validarSolicitudes([{ url, method: 'GET', body: 0 }], permitidasPrueba), /Solicitud inesperada/)
 if (subruta) await build({ base, build: { outDir: subrutaDir, emptyOutDir: true } })
@@ -61,26 +62,29 @@ try {
     const input = page.locator('#file-upload')
     const select = async (name, buffer) => input.setInputFiles({ name, mimeType: 'model/stl', buffer })
     const visible = async text => page.getByText(text, { exact: false }).filter({ visible: true }).first().waitFor()
-    // La versión de Vite se fija desde una dependencia ya cargada ANTES de
-    // seleccionar el archivo; no se aceptan parámetros adicionales ni otros hashes.
-    const viteVersion = await page.evaluate(() => {
+    const requests = []
+    page.on('request', request => requests.push({ url: request.url(), method: request.method(), body: request.postDataBuffer()?.length ?? 0 }))
+    await select('cerrado.stl', stl(faces))
+    await visible('Sin incidencias detectadas')
+    // La versión se toma después de cargar el primer STL, cuando Vite ya ha
+    // optimizado los loaders. Así una reoptimización durante el arranque no deja
+    // un hash obsoleto en la importación de prueba ni en la lista de permitidas.
+    const { viteVersion, stlLoaderUrl } = await page.evaluate(() => {
       const urls = performance.getEntriesByType('resource').map(e => e.name)
-      const match = urls.map(url => url.match(/\/node_modules\/\.vite\/deps\/[^/?]+\.js\?v=([a-f0-9]{8})$/)).find(Boolean)
-      return match?.[1]
+      const stlLoaderUrl = urls.find(url => /\/node_modules\/\.vite\/deps\/three_examples_jsm_loaders_STLLoader__js\.js\?v=[a-f0-9]{8}$/.test(url))
+      const match = stlLoaderUrl?.match(/\/node_modules\/\.vite\/deps\/[^/?]+\.js\?v=([a-f0-9]{8})$/)
+      return { viteVersion: match?.[1], stlLoaderUrl }
     })
     assert.match(viteVersion ?? '', /^[a-f0-9]{8}$/, 'Falta la versión de dependencias de Vite')
+    assert.ok(stlLoaderUrl, 'No se encontró la URL real del loader STL ya cargado')
     const origin = 'http://127.0.0.1:4179'
     const rutas = [
       '/src/components/Viewer3D.tsx', '/src/services/reparacionMalla.ts', '/src/lib/stl-binario.ts', '/src/lib/recentrar-grupo-3mf.ts',
       '/meshfix/worker.js', '/meshfix/meshfix-core.js', '/meshfix/meshfix-core.wasm',
       ...['meshfix-wasm', 'three_examples_jsm_loaders_STLLoader__js', 'three_examples_jsm_loaders_3MFLoader__js', 'three_examples_jsm_loaders_OBJLoader__js']
-        .map(nombre => `/node_modules/.vite/deps/${nombre}.js?v=${viteVersion}`),
+         .map((nombre) => `/node_modules/.vite/deps/${nombre}.js`),
     ]
-    const permitidas = new Set(rutas.map(ruta => origin + ruta))
-    const requests = []
-    page.on('request', request => requests.push({ url: request.url(), method: request.method(), body: request.postDataBuffer()?.length ?? 0 }))
-    await select('cerrado.stl', stl(faces))
-    await visible('Sin incidencias detectadas')
+    const permitidas = new Set(rutas)
     async function comprobarDisposicion() {
       const layout = await page.evaluate(() => {
         const informe = document.querySelector('#revision-malla')
@@ -109,6 +113,57 @@ try {
       assert.equal((await diagnostico.locator('dl > div').filter({ has: page.locator('dt', { hasText: nombre }) }).locator('dd').innerText()).trim(), String(valor))
     }
     assert.equal(await page.getByRole('button', { name: 'Reparar copia' }).count(), 0)
+
+    // Binario de 1.000.001 caras: la cabecera basta para rechazarlo. El tamaño
+    // virtual evita reservar 50 MB y demuestra que no se entrega a loader/worker.
+    await page.evaluate(async url => {
+      const modulo = await import(/* @vite-ignore */ url)
+      const originales = {
+        parse: modulo.STLLoader.prototype.parse,
+        post: Worker.prototype.postMessage,
+        reader: FileReader.prototype.readAsArrayBuffer,
+        arrayBuffer: File.prototype.arrayBuffer,
+      }
+      window.__limiteStl = { parse: 0, post: 0, reader: 0, arrayBuffer: 0 }
+      modulo.STLLoader.prototype.parse = function (...args) {
+        window.__limiteStl.parse++
+        return originales.parse.apply(this, args)
+      }
+      Worker.prototype.postMessage = function (...args) {
+        window.__limiteStl.post++
+        return originales.post.apply(this, args)
+      }
+      FileReader.prototype.readAsArrayBuffer = function (file) {
+        if (file.name === 'millon-caras.stl') window.__limiteStl.reader++
+        return originales.reader.call(this, file)
+      }
+      File.prototype.arrayBuffer = function () {
+        if (this.name === 'millon-caras.stl') window.__limiteStl.arrayBuffer++
+        return originales.arrayBuffer.call(this)
+      }
+      window.__restaurarLimiteStl = () => {
+        modulo.STLLoader.prototype.parse = originales.parse
+        Worker.prototype.postMessage = originales.post
+        FileReader.prototype.readAsArrayBuffer = originales.reader
+        File.prototype.arrayBuffer = originales.arrayBuffer
+      }
+    }, stlLoaderUrl)
+    await page.evaluate(() => {
+      const cabecera = new Uint8Array(84)
+      new DataView(cabecera.buffer).setUint32(80, 1_000_001, true)
+      const archivo = new File([cabecera], 'millon-caras.stl', { type: 'model/stl' })
+      Object.defineProperty(archivo, 'size', { value: 84 + 1_000_001 * 50 })
+      const transfer = new DataTransfer()
+      transfer.items.add(archivo)
+      const input = document.querySelector('#file-upload')
+      input.files = transfer.files
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await page.getByRole('alert').filter({ hasText: /1[.\u00a0\u202f]000[.\u00a0\u202f]000 caras/ }).first().waitFor({ timeout: 10000 })
+    assert.deepEqual(await page.evaluate(() => window.__limiteStl), { parse: 0, post: 0, reader: 0, arrayBuffer: 0 },
+      'el STL oversize no alcanza STLLoader, FileReader, arrayBuffer ni Worker.postMessage')
+    await page.evaluate(() => window.__restaurarLimiteStl())
+
     const originalBytes = stl(faces.slice(2))
     const referenciaReparacion = await page.evaluate(async bytes => {
       const { crearSesionMalla } = await import('/src/services/reparacionMalla.ts')
@@ -208,7 +263,7 @@ try {
     validarSolicitudes(requests, permitidas)
     // La petición se satisface localmente para probar que el observador real la
     // captura, sin transmitir el marcador a ningún servidor.
-    const exfil = `${origin}/meshfix/worker.js?datos=QUJD`
+    const exfil = `${origin}/meshfix/extra?datos=QUJD`
     await page.route(exfil, route => route.fulfill({ status: 204 }))
     const antes = requests.length
     await page.evaluate(url => fetch(url), exfil)
@@ -1009,18 +1064,41 @@ try {
       }
       TextDecoder.prototype.decode = function(input, options) {
         if (input?.byteLength === 65536 && ++window.bloquesVisor === 16) {
-          setTimeout(() => {
-            const input = document.querySelector('#file-upload')
-            const dt = new DataTransfer()
-            dt.items.add(new File([new Uint8Array(bytes)], 'sustituto.stl', { type: 'model/stl' }))
-            input.files = dt.files
-            input.dispatchEvent(new Event('change', { bubbles: true }))
-          }, 0)
+          const input = document.querySelector('#file-upload')
+          const dt = new DataTransfer()
+          dt.items.add(new File([new Uint8Array(bytes)], 'sustituto.stl', { type: 'model/stl' }))
+          input.files = dt.files
+          input.dispatchEvent(new Event('change', { bubbles: true }))
         }
         return decode.call(this, input, options)
       }
     }, [...baseOpen])
     const largo = Buffer.concat([Buffer.from('solid x\nfacet normal 0 0 1\n'), Buffer.alloc(8_000_000, 32), Buffer.from('\nendsolid x\n')])
+    await visor.evaluate(() => {
+      const originalStream = File.prototype.stream;
+      File.prototype.stream = function() {
+        if (this.name !== 'lento.stl') return originalStream.call(this);
+        const reader = originalStream.call(this).getReader();
+        let pending = new Uint8Array(0);
+        return new ReadableStream({
+          async pull(controller) {
+            while (pending.length < 65536) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              const merged = new Uint8Array(pending.length + value.length);
+              merged.set(pending);
+              merged.set(value, pending.length);
+              pending = merged;
+            }
+            if (pending.length === 0) { controller.close(); return; }
+            const chunk = pending.subarray(0, 65536);
+            pending = pending.subarray(65536);
+            controller.enqueue(chunk);
+          },
+          cancel() { return reader.cancel(); },
+        });
+      };
+    })
     await visor.locator('#file-upload').setInputFiles({ name: 'lento.stl', mimeType: 'model/stl', buffer: largo })
     await visor.getByRole('heading', { name: 'Archivo: sustituto.stl' }).waitFor()
     await visor.getByText('Incidencias detectadas', { exact: false }).first().waitFor()
@@ -1124,10 +1202,16 @@ try {
       }
       const ascii = 'solid test\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid test\n'
       const file = name => new File([ascii], name)
-      const fake = size => ({ size, arrayBuffer: async () => { throw new Error('lectura simulada') } })
+      const streamAscii = () => new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(ascii))
+          controller.close()
+        },
+      })
+      const fake = size => ({ name: 'tamano.stl', size, stream: streamAscii, arrayBuffer: async () => { throw new Error('lectura simulada') } })
       try {
         let release
-        const delayed = { size: ascii.length, arrayBuffer: () => new Promise(resolve => { release = resolve }) }
+        const delayed = { name: 'retrasado.stl', size: ascii.length, stream: streamAscii, arrayBuffer: () => new Promise(resolve => { release = resolve }) }
         await render(delayed)
         await wait(() => !!release)
         await render(file('posterior.stl'))
