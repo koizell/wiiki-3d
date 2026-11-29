@@ -21,19 +21,34 @@ import type { Guia } from '../content/guias/tipos';
  * número del contador y la lista de abajo no pueden separarse. Y las variables
  * contestadas salen de `elegidas`, que es el mismo estado que mueve los chips.
  */
-export default function DiagnosticoGuia({ guia }: { guia: Guia }) {
+export default function DiagnosticoGuia({
+  guia,
+  exportEstatico = false,
+}: {
+  guia: Guia;
+  exportEstatico?: boolean;
+}) {
   const { elegidas } = useGuiaEstado();
   const { metadata } = useAnalysis();
 
   const contestadas = guia.variables.filter((v) => elegidas[v.id] !== undefined).length;
   const total = guia.variables.length;
-  const acciones = reglasQueSalen(guia, elegidas).length;
+  /*
+   * Sin JavaScript no hay respuestas con las que filtrar: el número personalizado
+   * sería cero y parecería una conclusión. En la exportación se cuenta el catálogo
+   * y se dice explícitamente que es el catálogo.
+   */
+  const acciones = exportEstatico
+    ? guia.reglas.length
+    : reglasQueSalen(guia, elegidas).length;
 
   return (
     <>
       <p className="riel-cifra">
         <strong>{acciones}</strong>
-        <span>{acciones === 1 ? 'acción' : 'acciones'} aplicables</span>
+        <span>
+          {acciones === 1 ? 'acción' : 'acciones'} {exportEstatico ? 'posibles' : 'aplicables'}
+        </span>
       </p>
       <div
         className="riel-progreso"
@@ -46,9 +61,11 @@ export default function DiagnosticoGuia({ guia }: { guia: Guia }) {
         <span style={{ width: `${total ? (contestadas / total) * 100 : 0}%` }} />
       </div>
       <p className="riel-nota">
-        {contestadas === 0
-          ? 'Nada marcado todavía. Cada variable que contestes acorta la lista.'
-          : `${contestadas} de ${total} variables. ${acciones === 0 ? 'Aún no se puede aplicar nada.' : 'La lista se actualiza sola.'}`}
+        {exportEstatico
+          ? 'Sin JavaScript se muestra el catálogo completo. Marca tu montaje en el navegador para ver sólo lo que aplica.'
+          : contestadas === 0
+            ? 'Nada marcado todavía. Cada variable que contestes acorta la lista.'
+            : `${contestadas} de ${total} variables. ${acciones === 0 ? 'Aún no se puede aplicar nada.' : 'La lista se actualiza sola.'}`}
       </p>
       {metadata?.material && (
         <p className="riel-fuente">

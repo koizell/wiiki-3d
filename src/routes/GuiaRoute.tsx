@@ -150,9 +150,10 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
         contestadas={contestadas}
         totalPreguntas={guia.diferencial.comprobaciones.length}
         totalVariables={guia.variables.length}
-        acciones={reglas.length}
+        acciones={exportEstatico ? guia.reglas.length : reglas.length}
         tarjetas={tarjetas.length}
         activa={etapaActiva}
+        catalogoAcciones={exportEstatico}
       />
 
       <EtapaDiferencial
@@ -416,14 +417,23 @@ function EtapaVariables({
       <h2 className="etapa-titulo">
         <span className="etapa-num">2</span> Tu montaje
       </h2>
-      <p className="etapa-intro">
-        Lo que declaras aquí decide qué acciones se aplican. Con lo que has marcado
-        hasta ahora salen <strong>{reglas.length}</strong>{' '}
-        {reglas.length === 1 ? 'acción' : 'acciones'}.
-      </p>
+      {exportEstatico ? (
+        <p className="etapa-intro">
+          Esta guía puede llegar a recomendar <strong>{guia.reglas.length}</strong>{' '}
+          acciones; el recetario de más abajo las explica todas con sus condiciones. Si
+          activas JavaScript y marcas tu montaje, la lista se estrecha a las que
+          aplican a tu caso.
+        </p>
+      ) : (
+        <p className="etapa-intro">
+          Lo que declaras aquí decide qué acciones se aplican. Con lo que has marcado
+          hasta ahora salen <strong>{reglas.length}</strong>{' '}
+          {reglas.length === 1 ? 'acción' : 'acciones'}.
+        </p>
+      )}
 
       <div className="guia-diagnostico">
-        <DiagnosticoGuia guia={guia} />
+        <DiagnosticoGuia guia={guia} exportEstatico={exportEstatico} />
       </div>
 
       <div className="variables variables--principales">

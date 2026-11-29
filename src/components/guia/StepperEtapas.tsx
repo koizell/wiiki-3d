@@ -21,6 +21,7 @@ export default function StepperEtapas({
   acciones,
   tarjetas,
   activa,
+  catalogoAcciones = false,
 }: {
   contestadas: number;
   totalPreguntas: number;
@@ -29,6 +30,12 @@ export default function StepperEtapas({
   tarjetas: number;
   /** La etapa en la que se está leyendo ahora. */
   activa: number;
+  /**
+   * En el HTML exportado no hay montaje marcado, así que `acciones` es el catálogo
+   * completo y no un filtro. El calificador evita que «0 acciones» parezca el
+   * resultado de la guía cuando en realidad es la ausencia de respuestas.
+   */
+  catalogoAcciones?: boolean;
 }) {
   const { animar, entrada } = useMovimiento();
 
@@ -43,7 +50,12 @@ export default function StepperEtapas({
     { numero: '1', titulo: 'Comprobar', estado: `${totalPreguntas} preguntas`, ancla: 'diagnostico' },
     { numero: '2', titulo: 'Tu montaje', estado: `${contestadas} de ${totalVariables}`, ancla: 'montaje' },
     { numero: '3', titulo: 'Saber', estado: `${tarjetas} tarjetas`, ancla: 'conocimiento' },
-    { numero: '4', titulo: 'Acciones', estado: `${acciones} acciones`, ancla: 'recomendacion' },
+    {
+      numero: '4',
+      titulo: 'Acciones',
+      estado: catalogoAcciones ? `${acciones} acciones posibles` : `${acciones} acciones`,
+      ancla: 'recomendacion',
+    },
   ];
 
   return (

@@ -20,6 +20,7 @@ import SiteFooter from '../components/SiteFooter';
 import { AnalysisProvider } from '../state/AnalysisContext';
 import { ProveedorGuia } from '../state/useGuia.tsx';
 import { GUIAS } from './guias';
+import { lineaCalculo } from './coste';
 import { SEO_PAGINAS, seoGuia } from './seo';
 import type { SeoPagina } from './seo';
 
@@ -155,10 +156,15 @@ function TallerEstatico() {
       </p>
       <h2>Qué calcula exactamente</h2>
       <p>
-        Gramos de filamento × precio por kilogramo. El resultado es el coste de
-        material de esa pieza, sin electricidad, sin horas de máquina y sin mano de
-        obra: no son datos que estén en el G-code, y pedirlos a mano convertiría esta
-        calculadora en una hoja de cálculo con otra cara.
+        Gramos de filamento ÷ 1000 × precio por kilogramo. El resultado es el coste
+        de material de esa pieza, sin electricidad, sin horas de máquina y sin mano
+        de obra: no son datos que estén en el G-code, y pedirlos a mano convertiría
+        esta calculadora en una hoja de cálculo con otra cara.
+      </p>
+      <p>
+        Por ejemplo, {lineaCalculo(100, 20)}. La división entre 1000 pasa los gramos
+        que escribe el slicer a kilogramos, que es la unidad del precio que tecleas;
+        es la misma línea que pinta la herramienta cuando calcula.
       </p>
       <h2>Qué no calcula</h2>
       <ul>
