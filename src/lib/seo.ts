@@ -52,6 +52,10 @@ export const SEO_PAGINAS: Record<string, SeoPagina> = {
     path: '/metodologia/', title: 'Cómo se verifica una guía de impresión 3D | wiiki-3d',
     description: 'El método de wiiki-3d: fuentes primarias, citas literales, alcance declarado, contradicciones a la vista, correcciones con fecha y límites explícitos. Sin pruebas inventadas.',
   },
+  '/terminos': {
+    path: '/terminos/', title: 'Términos de servicio | wiiki-3d',
+    description: 'Términos de servicio de wiiki-3d: uso aceptable de la herramienta de análisis de G-code, propiedad intelectual, limitación de responsabilidad y contacto.',
+  },
   '/maquinas': {
     path: '/maquinas/', title: 'Catálogo de impresoras 3D comparadas | wiiki-3d',
     description: 'Catálogo de ocho impresoras 3D habituales con el origen de cada cifra —fabricante, terceros o pendiente de fichar—. Elige un filamento y ve compatibilidad, cámara y warping.',

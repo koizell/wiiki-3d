@@ -1029,10 +1029,13 @@ try {
       }
 
       if (pagina === 'privacidad') {
+        const alcanceBuild = /Este build no añade bloques de anuncios ni activa publicidad/i.test(info.texto);
+        const siguePendiente = /visualización efectiva de anuncios y la configuración de Auto ads siguen pendientes de verificación humana y de cuenta/i.test(info.texto);
+        const ausenciaCategorica = /no muestra publicidad|no hay publicidad|sin publicidad/i.test(info.texto);
         comprobar(
-          '/privacidad declara que hoy no hay publicidad',
-          /no muestra publicidad|no hay publicidad|sin publicidad/i.test(info.texto),
-          ''
+          '/privacidad acota la ausencia de publicidad a este build y mantiene pendientes la visualización y Auto ads',
+          alcanceBuild && siguePendiente && !ausenciaCategorica,
+          `build=${alcanceBuild} · pendientes=${siguePendiente} · ausencia categórica=${ausenciaCategorica}`
         );
         comprobar(
           'y enlaza a la política de publicidad de Google',

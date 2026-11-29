@@ -134,7 +134,7 @@ function temperaturasDeReferencia(): FilaTemperatura[] {
 /**
  * Las preguntas frecuentes de la portada.
  *
- * Seis, y cada una responde algo que la aplicación **hace** y que no se puede
+ * Cinco, y cada una responde algo que la aplicación **hace** y que no se puede
  * deducir de una captura. Sin `FAQPage` en JSON-LD todavía: el marcado de preguntas
  * frecuentes sólo se gana si el texto de la página es el mismo que el del esquema, y
  * aquí se prefiere publicar el texto primero y añadir el esquema cuando haya datos de
@@ -146,9 +146,11 @@ const PREGUNTAS: { pregunta: string; respuesta: React.ReactNode }[] = [
     pregunta: '¿Qué formatos puedo subir?',
     respuesta: (
       <>
-        G-code de Cura, PrusaSlicer, OrcaSlicer y Bambu Studio, y también STL y 3MF
-        para verlos en 3D. De un G-code se leen los metadatos que el slicer ya
-        escribió dentro: material, temperaturas, altura de capa, gramos y tiempo.
+        G-code de Cura, PrusaSlicer, OrcaSlicer y Bambu Studio, y también STL, OBJ
+        y 3MF para verlos en 3D. Un 3MF de proyecto con G-code incorporado se
+        analiza como G-code; uno de sólo malla sólo se visualiza y no genera un
+        diagnóstico. De un G-code se leen los metadatos que el slicer ya escribió
+        dentro: material, temperaturas, altura de capa, gramos y tiempo.
       </>
     ),
   },
@@ -158,8 +160,11 @@ const PREGUNTAS: { pregunta: string; respuesta: React.ReactNode }[] = [
       <>
         El archivo se abre <strong>en tu navegador</strong>. Lo único que sale de tu
         equipo, cuando el diagnóstico está configurado, son los metadatos de
-        impresión —y el nombre del archivo, que forma parte de ellos—. Está en la{' '}
-        <Link to="/privacidad">política de privacidad</Link>.
+        impresión mínimos: material, temperatura de cama, altura de capa y
+        configuración de soportes/voladizos. El nombre del archivo no se envía.
+        Pueden venir de un G-code directo o del G-code extraído de un 3MF de
+        proyecto.
+        Está en la <Link to="/privacidad">política de privacidad</Link>.
       </>
     ),
   },
@@ -341,7 +346,7 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
           </span>
         </Link>
         {interactivo ? (
-          <Link className="inicio-modulo" to="/historial">
+          <Link className="inicio-modulo" to="/historial" reloadDocument>
             <span className="inicio-modulo-titulo">Historial</span>
             <span className="inicio-modulo-detalle">
               Vuelve a consultar los análisis que ya has hecho.

@@ -50,6 +50,9 @@ export default function SiteFooter() {
             <Link to="/metodologia">Método</Link>
           </li>
           <li>
+            <Link to="/terminos">Términos</Link>
+          </li>
+          <li>
             <Link to="/maquinas">Máquinas</Link>
           </li>
         </ul>

@@ -165,8 +165,35 @@ try {
        * que distingue esta wiki de un blog— y llegan en el HTML estático.
        */
       const textoSinJs = await page.locator('main').innerText();
+      const diagnostico = await page.locator('main section#diagnostico').evaluateAll((secciones) =>
+        secciones.map((seccion) => ({
+          titulo: seccion.querySelector('h2')?.innerText,
+          comprobaciones: Array.from(seccion.querySelectorAll('.comprobaciones > li')).map((item) => ({
+            mira: item.querySelector('.comprobacion-mira')?.innerText,
+            respuestas: Array.from(item.querySelectorAll('button .comprobacion-cara')).map((cara) => cara.innerText),
+          })),
+        })),
+      );
       comprobar(`${ruta}: se lee sin JS y trae el diferencial y las fuentes`, () => {
-        assert.ok(/descártalo/i.test(textoSinJs), 'falta el diferencial');
+        // El copy del encabezado puede cambiar; las comprobaciones completas no
+        // pueden desaparecer del HTML que recibe quien no ejecuta JavaScript.
+        assert.equal(diagnostico.length, 1, 'falta la sección única #diagnostico');
+        assert.ok(diagnostico[0].titulo?.trim(), 'el diferencial no tiene encabezado');
+        const esperadas = guia.diferencial.comprobaciones;
+        assert.ok(esperadas.length > 0, 'la guía no tiene comprobaciones diferenciales');
+        assert.equal(diagnostico[0].comprobaciones.length, esperadas.length, 'faltan o se duplican comprobaciones');
+        const normalizar = (texto) => texto?.replace(/\s+/g, ' ').trim();
+        assert.deepEqual(
+          diagnostico[0].comprobaciones.map((c) => ({
+            mira: normalizar(c.mira),
+            respuestas: c.respuestas.map(normalizar),
+          })),
+          esperadas.map((c) => ({
+            mira: normalizar(c.mira),
+            respuestas: [normalizar(c.si), normalizar(c.no)],
+          })),
+          'el diferencial debe publicar cada pregunta y sus dos respuestas completas, en orden',
+        );
         assert.ok(/de dónde sale|fuentes/i.test(textoSinJs), 'no dice de dónde sale');
         for (const f of guia.fuentes) assert.ok(textoSinJs.includes(f.quien), `falta la fuente ${f.quien}`);
       });

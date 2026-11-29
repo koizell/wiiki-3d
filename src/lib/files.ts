@@ -27,7 +27,7 @@ const STL_EXTENSIONS = ['.stl'] as const;
 const THREEMF_EXTENSIONS = ['.3mf'] as const;
 /** Extensiones que el panel de análisis sabe interpretar. */
 const GCODE_EXTENSIONS = ['.gcode', '.gco'] as const;
-/** Extensiones aceptadas por el input pero aún sin soporte en el visor. */
+/** Extensiones OBJ admitidas por el visor 3D. */
 const OBJ_EXTENSIONS = ['.obj'] as const;
 
 /**

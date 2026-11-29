@@ -160,7 +160,7 @@ function AnalysisPanel({
     );
   }
 
-  if (status === 'error') {
+  if (status === 'error' || (status === 'unsupported' && error)) {
     return (
       <p className="panel-error" role="alert">
         {error ?? 'No se ha podido completar el análisis del archivo.'}

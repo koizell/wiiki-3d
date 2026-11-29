@@ -1,8 +1,79 @@
 {
   "mcp": {
     "servers": {
-      "laya": {
+      "figcraft": {
         "type": "local",
+        "command": [
+          "figcraft-cli",
+          "mcp"
+        ]
+      },
+      "vectorcraft": {
+        "type": "local",
+        "command": [
+          "vectorcraft-cli",
+          "mcp"
+        ]
+      },
+      "designcraft": {
+        "type": "local",
+        "command": [
+          "designcraft-cli",
+          "mcp"
+        ]
+      },
+      "cadcraft": {
+        "type": "local",
+        "command": [
+          "cadcraft-cli",
+          "mcp"
+        ]
+      },
+      "solidcraft": {
+        "type": "local",
+        "command": [
+          "solidcraft-cli",
+          "mcp"
+        ]
+      },
+      "craft-anything": {
+        "type": "local",
+        "command": [
+          "craft-anything-cli",
+          "mcp"
+        ]
+      },
+      "gridcraft": {
+        "type": "local",
+        "command": [
+          "gridcraft-cli",
+          "mcp"
+        ]
+      },
+      "wordcraft": {
+        "type": "local",
+        "command": [
+          "wordcraft-cli",
+          "mcp"
+        ]
+      },
+      "pdfcraft": {
+        "type": "local",
+        "command": [
+          "pdfcraft-cli",
+          "mcp"
+        ]
+      },
+      "photocraft": {
+        "type": "local",
+        "command": [
+          "photocraft-cli",
+          "mcp"
+        ]
+      },
+      "laya-http": {
+        "type": "local",
+        "disabled": true,
         "command": [
           "node",
           "scripts/laya/mcp-server.mjs"

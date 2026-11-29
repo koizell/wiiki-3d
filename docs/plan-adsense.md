@@ -1,5 +1,12 @@
 # Plan para que wiiki-3d pase la revisión de AdSense (y atraiga lectores)
 
+> **Documento histórico · 2026-11-28.** Se conserva como contexto de las decisiones
+> tomadas en octubre. Para el estado actual usa
+> [`docs/crecimiento/2026-11-28-estudio-adsense-craft-anything.md`](crecimiento/2026-11-28-estudio-adsense-craft-anything.md),
+> [`docs/medicion-setup.md`](medicion-setup.md) y
+> [`docs/mapa-anuncios.md`](mapa-anuncios.md). Las afirmaciones de este plan sobre
+> ausencia de anuncios, CMP o versión de TCF pueden estar desactualizadas.
+
 > Fase 0 actualizada: auditoría del sitio publicado, del repositorio y del material
 > editorial, con investigación externa de las políticas vigentes en 2026.
 > Fecha: **2026-10-11**. Rama auditada: `dev`, HEAD `87be4c1`.

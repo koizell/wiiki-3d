@@ -97,19 +97,33 @@ const MUTACIONES = [
     },
   },
   {
-    nombre: 'la privacidad diciendo que hay publicidad sin que la haya',
-    espera: 'debería decir',
+    nombre: 'la privacidad diciendo que el build sí añade publicidad sin que la haya',
+    espera: 'debería decir que este build no añade bloques',
     muta: ({ dist }) => {
       const ruta = join(dist, 'privacidad/index.html');
-      writeFileSync(ruta, readFileSync(ruta, 'utf8').replace('no muestra publicidad', 'muestra publicidad'));
+      writeFileSync(ruta, readFileSync(ruta, 'utf8').replace(
+        'Este build no añade bloques de anuncios ni activa publicidad',
+        'Este build añade bloques de anuncios y activa publicidad',
+      ));
     },
   },
   {
-    nombre: 'la privacidad diciendo que no hay publicidad cuando sí los hay',
-    espera: 'sigue diciendo que no los hay',
+    nombre: 'la privacidad diciendo que el build no añade unidades cuando sí las hay',
+    espera: 'sigue diciendo que este build no las añade',
     muta: ({ dist }) => {
       const ruta = join(dist, 'wiki/warping-pla/index.html');
       writeFileSync(ruta, readFileSync(ruta, 'utf8').replace('</body>', '<ins class="adsbygoogle" data-ad-client="ca-pub-1"></ins></body>'));
+    },
+  },
+  {
+    nombre: 'la privacidad reintroduce la ausencia categórica de publicidad',
+    espera: 'no debe afirmar de forma categórica',
+    muta: ({ dist }) => {
+      const ruta = join(dist, 'privacidad/index.html');
+      writeFileSync(ruta, readFileSync(ruta, 'utf8').replace(
+        'Este build no añade bloques de anuncios ni activa publicidad',
+        'Este build no añade bloques de anuncios ni activa publicidad. Hoy esta aplicación no muestra publicidad',
+      ));
     },
   },
   {
@@ -150,11 +164,14 @@ const MUTACIONES = [
     },
   },
   {
-    nombre: 'la etiqueta de AdSense quitada de la portada',
-    espera: 'falta la etiqueta de AdSense',
+    nombre: 'la etiqueta externa de AdSense reintroducida en la portada',
+    espera: 'etiqueta externa de AdSense encontrada',
     muta: ({ dist }) => {
       const ruta = join(dist, 'index.html');
-      const html = readFileSync(ruta, 'utf8').replace(/<script[^>]*adsbygoogle\.js[^>]*><\/script>/i, '');
+      const html = readFileSync(ruta, 'utf8').replace(
+        '</head>',
+        '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1976099124866284" crossorigin="anonymous"></script></head>',
+      );
       writeFileSync(ruta, html);
     },
   },
@@ -167,17 +184,14 @@ const MUTACIONES = [
     },
   },
   {
-    nombre: 'la etiqueta de AdSense antes del consentimiento',
-    espera: 'se carga antes del consentimiento',
+    nombre: 'Consent Mode v2 quitado de la portada',
+    espera: 'defaults, no 2',
     muta: ({ dist }) => {
       const ruta = join(dist, 'index.html');
       const html = readFileSync(ruta, 'utf8');
-      const consent = html.match(/<script>\s*window\.dataLayer[\s\S]*?<\/script>/)?.[0] ?? '';
-      const etiqueta = html.match(/<script[^>]*adsbygoogle\.js[^>]*><\/script>/i)?.[0] ?? '';
-      // Se quita el bloque de consentimiento y se vuelve a poner **después**
-      // de la etiqueta. No basta con intercambiarlos: entre los dos hay un
-      // comentario, así que no son contiguos.
-      writeFileSync(ruta, html.replace(consent, '').replace(etiqueta, `${etiqueta}\n${consent}`));
+      const consent = html.match(/<script id="ga4-loader">[\s\S]*?<\/script>/)?.[0] ?? '';
+      assert.ok(consent, 'la copia de dist no contiene el bloque de Consent Mode');
+      writeFileSync(ruta, html.replace(consent, ''));
     },
   },
   {

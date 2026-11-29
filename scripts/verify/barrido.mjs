@@ -202,15 +202,16 @@ async function main() {
      * La cabecera móvil ahora es una fila para dejar visible la subida.
      * Se exige espacio para los controles (>=44 px) y altura compacta (<=69),
      * no conservar los 104 px de la composición antigua de dos filas.
-     * El corte de 640 conserva los 69 px de tableta; los de 768/1200
-     * siguen comprobándose mediante el reparto real del visor.
+     * El corte de 640 conserva los 69 px de tableta. El STL usa
+     * `height: clamp(300px, 42vw, 440px)`, por lo que los cortes de 768/1200
+     * se comprueban por el cambio direccional del ancho, no de la altura.
      */
     byVp['639x667'].stl.topbar >= 44 && byVp['639x667'].stl.topbar <= 69 &&
     byVp['640x667'].stl.topbar === 69 &&
     byVp['639x667'].stl.topbar !== byVp['640x667'].stl.topbar &&
-    byVp['767x667'].stl.stage.h !== byVp['768x667'].stl.stage.h &&
-    byVp['1199x667'].stl.stage.h !== byVp['1200x667'].stl.stage.h,
-    `topbar ${byVp['639x667'].stl.topbar}->${byVp['640x667'].stl.topbar} en 640; visor ${byVp['767x667'].stl.stage.h}->${byVp['768x667'].stl.stage.h} en 768; ${byVp['1199x667'].stl.stage.h}->${byVp['1200x667'].stl.stage.h} en 1200`);
+    byVp['767x667'].stl.stage.w > byVp['768x667'].stl.stage.w &&
+    byVp['1199x667'].stl.stage.w > byVp['1200x667'].stl.stage.w,
+    `topbar ${byVp['639x667'].stl.topbar}->${byVp['640x667'].stl.topbar} en 640; visor ${byVp['767x667'].stl.stage.w}->${byVp['768x667'].stl.stage.w} en 768; ${byVp['1199x667'].stl.stage.w}->${byVp['1200x667'].stl.stage.w} en 1200`);
 
   console.log('='.repeat(72));
 

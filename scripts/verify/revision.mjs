@@ -3,7 +3,7 @@
  * nada de lo que se prohibitions de AdSense se rompa por descuido.
  *
  * **Por qué un script y no una lista.** La lista de congelación del plan
- * (`/home/koizell-dev/.opencode/plan/60-...md` §2.1) son ocho puntos que
+ * (el plan local de auditoría §2.1) son ocho puntos que
  * dependen de que nadie se acuerde. Una comprobación que depende de la
  * memoria se rompe el día que hay prisa. Cada punto de la lista que se puede
  * mirar en el HTML exportado está aquí, mirado.
@@ -16,9 +16,9 @@
  * 2. Que toda guía escrita esté publicada (una guía sin publicar es un 404).
  * 3. Que el sitemap coincida con lo que se exportó.
  * 4. Que la política de privacidad diga la verdad del día.
- * 5. Que la cadena de AdSense esté entera: `ads.txt`, meta, etiqueta y
- *    Consent Mode v2 con la publicidad denegada por defecto y la analítica
- *    según región, declarado antes que la etiqueta.
+ * 5. Que la identidad de AdSense (`ads.txt` y meta) y los defaults de Consent
+ *    Mode v2 se conserven, y que ninguna página exportada cargue la etiqueta
+ *    externa retirada temporalmente.
  *
  * **Cómo se comprueba que comprueba.** Un script que nunca ha fallado no está
  * comprobado. Cada comprobación de este fichero se ha roto a propósito una
@@ -221,19 +221,30 @@ const privacidadHtml = readFileSync(htmlPorRuta.get('/privacidad/'), 'utf8');
 const privacidad = textoDe(privacidadHtml);
 
 /**
- * La frase que dice que hoy no hay publicidad. Está en el texto porque es lo
- * que la política afirma, no un marcador: si mañana hay anuncios, esa frase
- * desaparece y con ella la mentira.
+ * El alcance aprobado: este build no añade unidades, pero la visualización
+ * efectiva y Auto ads siguen pendientes de verificación humana y de cuenta.
+ * Una ausencia categórica de publicidad en todo el sitio queda prohibida.
  */
-const SIN_PUBLICIDAD = 'no muestra publicidad';
-const diceQueNoHay = privacidad.toLowerCase().includes(SIN_PUBLICIDAD);
+const ALCANCE_BUILD = /Este build no añade bloques de anuncios ni activa publicidad/i;
+const PUBLICIDAD_PENDIENTE = /visualización efectiva de anuncios y la configuración de Auto ads siguen pendientes de verificación humana y de cuenta/i;
+const AUSENCIA_CATEGORICA = /no muestra publicidad|no hay publicidad|sin publicidad/i;
+const diceQueBuildNoAnade = ALCANCE_BUILD.test(privacidad);
+const publicidadPendiente = PUBLICIDAD_PENDIENTE.test(privacidad);
+const afirmaAusenciaCategorica = AUSENCIA_CATEGORICA.test(privacidad);
 const hayAnuncios = anuncios.length > 0;
 
 comprobar('la privacidad coincide con lo que el sitio muestra', () => {
+  assert.ok(
+    !afirmaAusenciaCategorica,
+    'la privacidad no debe afirmar de forma categórica que no muestra publicidad, que no hay publicidad o que está sin publicidad',
+  );
   if (hayAnuncios) {
-    assert.ok(!diceQueNoHay, 'el sitio ya tiene unidades de anuncio y la privacidad sigue diciendo que no los hay');
+    assert.ok(!diceQueBuildNoAnade, 'el sitio ya tiene unidades de anuncio y la privacidad sigue diciendo que este build no las añade');
   } else {
-    assert.ok(diceQueNoHay, `la privacidad debería decir que hoy ${SIN_PUBLICIDAD}`);
+    assert.ok(
+      diceQueBuildNoAnade && publicidadPendiente,
+      'la privacidad debería decir que este build no añade bloques de anuncios ni activa publicidad y que la visualización efectiva de anuncios y la configuración de Auto ads siguen pendientes de verificación humana y de cuenta',
+    );
   }
 });
 
@@ -273,7 +284,7 @@ comprobar('la privacidad enlaza a cómo usa Google la información de los sitios
 });
 
 // ---------------------------------------------------------------------------
-// 5 · La cadena de AdSense está entera.
+// 5 · Identidad de AdSense conservada y etiqueta externa retirada.
 // ---------------------------------------------------------------------------
 
 const adsTxt = readFileSync(join(dist, 'ads.txt'), 'utf8');
@@ -291,21 +302,23 @@ comprobar('la meta de la portada declara el mismo pub-ID que ads.txt', () => {
   assert.equal(pubDeMeta, pubDeAdsTxt, `la meta dice ${pubDeMeta} y ads.txt dice ${pubDeAdsTxt}`);
 });
 
-comprobar('la etiqueta de AdSense está en la portada y en cada guía exportada', () => {
-  for (const ruta of ['/', ...GUIAS.map((g) => `/wiki/${g.slug}/`)]) {
-    const html = readFileSync(htmlPorRuta.get(ruta), 'utf8');
-    assert.ok(
-      /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/.test(html),
-      `falta la etiqueta de AdSense en ${ruta}`,
-    );
-  }
+comprobar('ninguna página exportada contiene la etiqueta externa de AdSense', () => {
+  const etiquetaExterna = /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/i;
+  const paginasConEtiqueta = [...htmlPorRuta.keys()].filter((ruta) =>
+    etiquetaExterna.test(readFileSync(htmlPorRuta.get(ruta), 'utf8')),
+  );
+  assert.deepEqual(
+    paginasConEtiqueta,
+    [],
+    `etiqueta externa de AdSense encontrada en: ${paginasConEtiqueta.join(', ')}`,
+  );
 });
 
 /**
  * Consent Mode v2 con dos estados por defecto:
  *
- * 1. EEE, Reino Unido y Suiza: los cuatro parámetros en `denied`. El aviso
- *    europeo los actualiza.
+ * 1. EEE, Reino Unido y Suiza: los cuatro parámetros en `denied`. Estos valores
+ *    por defecto no acreditan una CMP ni una actualización real del consentimiento.
  * 2. Resto del mundo: la analítica se concede y la publicidad sigue denegada.
  *
  * El estado regional va primero. Google resuelve por especificidad de `region`
@@ -346,14 +359,6 @@ comprobar('fuera del EEE la analítica se concede y la publicidad sigue denegada
   for (const parametro of ['ad_storage', 'ad_user_data', 'ad_personalization']) {
     assert.match(consentimientoGlobal, new RegExp(`${parametro}\\s*:\\s*'denied'`), `falta ${parametro}: 'denied' fuera del EEE`);
   }
-});
-
-comprobar('el consentimiento se declara antes que la etiqueta de AdSense', () => {
-  const consent = metaHome.indexOf("gtag('consent', 'default'");
-  const etiqueta = metaHome.indexOf('adsbygoogle.js');
-  assert.ok(consent > -1, 'no hay declaración de consentimiento por defecto');
-  assert.ok(etiqueta > -1, 'no hay etiqueta de AdSense');
-  assert.ok(consent < etiqueta, 'la etiqueta de AdSense se carga antes del consentimiento por defecto');
 });
 
 comprobar('la portada y las guías enlazan a la política de privacidad', () => {

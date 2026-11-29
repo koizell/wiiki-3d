@@ -1,33 +1,40 @@
-/** Pruebas end-to-end del flujo principal: subir → analizar → pre-flight → guía → acción.
+/** Diez pruebas end-to-end de los flujos de archivo, guía, taller y preferencias.
 
- * Lo que comprueba, y por qué cada cosa:
+ * Lo que comprueba cada escenario:
 
  *  1. **Flujo completo con G-code (escritorio).** Subir el G-code de prueba,
  *     ver el veredicto en la primera pantalla, el visor de trayectoria y el
- *     panel de análisis, seleccionar una máquina y ver los avisos de
- *     pre-flight, seguir un enlace del panel a una guía, declarar una variable
- *     y ver que se desbloquean acciones. Es el recorrido que la página
- *     promete y el que un visitante nuevo va a hacer.
+ *     panel de análisis, seleccionar una máquina, ver el pre-flight y seguir
+ *     un enlace del panel a una guía.
  *
- *  2. **Preflight con máquina limitada (móvil).** Subir el mismo G-code,
- *     seleccionar una máquina cuyos límites no alcanzan los datos del archivo
- *     y comprobar que aparece un aviso bloqueante con enlace a la guía. Es la
- *     funcionalidad nueva y la que más fácil se rompe al tocar el panel.
+ *  2. **Preflight en móvil.** Subir un G-code sintético ABS, seleccionar una
+ *     Prusa MK4S abierta y exigir un aviso visible de cámara cerrada bloqueante.
  *
- *  3. **Flujo con 3MF.** Subir el 3MF de proyecto, ver el visor 3D y el
- *     panel de análisis (el 3MF lleva G-code dentro), sin errores de consola.
+ *  3. **Acciones de una guía.** Declarar el montaje completo de warping en PLA
+ *     y exigir acciones visibles, tituladas y numeradas desde `01`.
  *
- *  4. **Restaurar desde el historial.** Subir, cerrar el archivo, restaurar
- *     desde «Últimos análisis» y comprobar que el análisis sigue ahí y que el
- *     pre-flight se puede hacer.
+ *  4. **Flujo con 3MF de proyecto.** Subir el 3MF sintético, ver la placa en el
+ *     nombre y el análisis de su G-code; esperar a que el modelo 3D termine de
+ *     cargar y comprobar su etiqueta accesible y dimensiones.
  *
- *  5. **Taller.** Subir, ir a `/taller` por el enlace (no con `goto`), ver el
- *     coste y la aritmética con el `÷ 1000` explícito.
+ *  5. **OBJ en memoria.** Visualizar un triángulo OBJ sin placeholder genérico
+ *     ni análisis, esperando también a que el modelo 3D termine de cargar.
  *
- *  7. **La máquina elegida.** Elegir máquina en el pre-flight, comprobar que
+ *  6. **Restaurar desde el historial.** Subir, cerrar el archivo, exigir una
+ *     entrada en «Últimos análisis», restaurarla y comprobar el análisis.
+ *
+ *  7. **Taller con gramos.** Ir a `/taller` por el enlace (no con `goto`), ver
+ *     el coste y la aritmética con el `÷ 1000` explícito.
+ *
+ *  8. **Taller sin gramos.** Comprobar el aviso de Cura sin gramos y que no se
+ *     pide un precio.
+ *
+ *  9. **Preflight en escritorio.** Subir un G-code sintético ABS, seleccionar
+ *     una Prusa MK4S abierta y exigir el mismo aviso bloqueante visible.
+ *
+ * 10. **La máquina elegida.** Elegir máquina en el pre-flight, comprobar que
  *     queda en `localStorage`, que el cambio se avisa con el evento
  *     `wiiki-maquina-cambio` y que la elección sobrevive a una recarga.
- *     Es la preferencia que el informe del STL va a compartir.
  *
  * Uso:  npm run verify:e2e
  * Sale con código 1 si algo falla.
@@ -38,6 +45,7 @@ import { chromium } from 'playwright';
 import { arrancarPreview } from './probe.mjs';
 import { GCODE_FIXTURE, STL_FIXTURE } from './fixtures.mjs';
 import { crearGcodeSintetico, crear3mfSintetico } from './gcode-sintetico.mjs';
+import { zipSync, strToU8 } from 'three/examples/jsm/libs/fflate.module.js';
 
 // Taller necesita gramos reconocidos: el extractor de Cura no los devuelve.
 // Este escenario ya no comprueba un archivo real, aunque exista en la máquina.
@@ -46,24 +54,44 @@ const gcodePrusa = crearGcodeSintetico()
   .replace('; Material:PLA', '; filament_type = PLA\n; estimated printing time (normal mode) = 2m 56s')
   .replace('; TIME:176\n', '');
 
+const gcodeAbs = crearGcodeSintetico().replace('; Material:PLA', '; Material:ABS');
+
 const servidor = await arrancarPreview(5291);
+const origenServidor = new URL(servidor.base).origin;
 const browser = await chromium.launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader'] });
+
+function esMismaOrigen(url) {
+  try {
+    return new URL(url).origin === origenServidor;
+  } catch {
+    return false;
+  }
+}
 
 let fallos = 0;
 let pruebas = 0;
 async function probar(nombre, ancho, alto, fn) {
   const context = await browser.newContext({ viewport: { width: ancho, height: alto }, reducedMotion: 'reduce' });
-  await context.route('**/*', r => new URL(r.request().url()).origin === servidor.base ? r.continue() : r.abort());
+  await context.route('**/*', r => esMismaOrigen(r.request().url()) ? r.continue() : r.abort());
   const page = await context.newPage();
   const errores = [];
+  page.on('requestfailed', request => {
+    if (!esMismaOrigen(request.url())) return;
+    const motivo = request.failure()?.errorText ?? 'motivo desconocido';
+    errores.push(`REQUESTFAILED: ${request.url()} :: ${motivo}`);
+  });
+  page.on('response', response => {
+    if (!esMismaOrigen(response.url()) || response.status() < 400) return;
+    errores.push(`HTTP ${response.status()}: ${response.url()}`);
+  });
   page.on('console', m => {
     if (m.type() !== 'error') return;
-    const t = m.text();
-    // El bloqueo de red de la suite corta las peticiones externas (GA, AdSense,
-    // fuentes), que no son errores de la app. Se filtran para no falsear el
-    // resultado.
-    if (/ERR_FAILED|net::|Failed to load resource/.test(t)) return;
-    errores.push(t);
+    const texto = m.text();
+    const url = texto.match(/https?:\/\/[^\s"'<>]+/)?.[0] ?? m.location().url;
+    // El bloqueo externo sigue activo, pero sólo sus avisos se ignoran. Los
+    // fallos internos se registran con su URL, incluso si el texto no la trae.
+    if (url && !esMismaOrigen(url)) return;
+    errores.push(url ? `CONSOLE ${url}: ${texto}` : texto);
   });
   page.on('pageerror', e => errores.push('PAGEERROR: ' + e.message));
   try {
@@ -80,9 +108,30 @@ async function probar(nombre, ancho, alto, fn) {
   }
 }
 
+async function comprobarModeloCargado(page, etiqueta) {
+  await page.locator('.viewer-3d-container .viewer-overlay').waitFor({ state: 'detached', timeout: 15000 });
+  assert.equal(await page.locator('.viewer-3d-container .viewer-overlay.error').count(), 0,
+    'el visor 3D terminó con un error');
+  assert.equal(await page.getByRole('img', { name: etiqueta, exact: true }).count(), 1,
+    `el lienzo no tiene la etiqueta accesible "${etiqueta}"`);
+
+  const dimensiones = await page.locator('.viewer-3d-container canvas').evaluate((canvas) => ({
+    width: canvas.width,
+    height: canvas.height,
+    clientWidth: canvas.clientWidth,
+    clientHeight: canvas.clientHeight,
+  }));
+  for (const [eje, valor] of Object.entries(dimensiones)) {
+    assert(valor > 0, `el lienzo tiene ${eje}=${valor}`);
+  }
+}
+
 try {
   // ── 1. Flujo completo con G-code (escritorio) ─────────────────────────────
   await probar('flujo completo con G-code en escritorio', 1280, 900, async (p, errores) => {
+    const textoSubida = (await p.locator('.upload-zone').innerText()).replace(/\s+/g, ' ');
+    assert.ok(textoSubida.includes('OBJ: visor 3D.'),
+      'la pantalla de subida debe anunciar el visor 3D para OBJ');
     await p.locator('#file-upload').setInputFiles(GCODE_FIXTURE);
     await p.locator('.panel-body').waitFor({ timeout: 15000 });
     await p.waitForTimeout(1200);
@@ -112,52 +161,119 @@ try {
     await p.locator('.guia').waitFor({ timeout: 10000 });
     assert(await p.locator('.guia').count() > 0, 'la guía no cargó');
 
-    // Declarar una variable y ver acciones desbloqueadas
-    const primeraVariable = p.locator('.tarjeta-variable button, .variable-opcion').first();
-    if (await primeraVariable.count() > 0) {
-      await primeraVariable.click();
-      await p.waitForTimeout(300);
+    assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
+  });
+
+  // ── 2. Preflight móvil: ABS y cámara cerrada ──────────────────────────────
+  await probar('preflight móvil exige cámara cerrada para ABS', 375, 667, async (p, errores) => {
+    await p.locator('#file-upload').setInputFiles({
+      name: 'abs-sintetico.gcode',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(gcodeAbs),
+    });
+    await p.locator('.panel-body').waitFor({ timeout: 15000 });
+    await p.waitForTimeout(1200);
+
+    // La MK4S es la única máquina abierta: el ABS debe generar un aviso
+    // bloqueante visible, no limitarse a comprobar el selector.
+    await p.locator('#preflight-maquina').selectOption('prusa-mk4s');
+    await p.waitForTimeout(500);
+
+    const aviso = p.locator('li.preflight-aviso--bloqueante:visible').filter({
+      hasText: /ABS necesita cámara cerrada y tu máquina está abierta/,
+    });
+    await aviso.waitFor({ timeout: 10000 });
+    assert.equal(await aviso.count(), 1, 'falta un único aviso bloqueante visible de cámara cerrada');
+    assert.equal(await p.locator('.preflight').count(), 1, 'falta el preflight');
+    assert.equal(await p.locator('#preflight-maquina').inputValue(), 'prusa-mk4s', 'la máquina no se seleccionó');
+
+    assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
+  });
+
+  // ── 3. Acciones de la guía de warping ───────────────────────────────────
+  await probar('la guía de warping calcula acciones visibles y numeradas', 1280, 900, async (p, errores) => {
+    await p.goto(`${servidor.base}/wiki/warping-pla/`, { waitUntil: 'networkidle' });
+    await p.locator('.guia').waitFor({ timeout: 10000 });
+
+    for (const texto of ['PLA', 'Cool Plate', 'Grande y plana', 'Baja o sin cama', 'Sí, cerrada', 'Con corriente de aire cerca']) {
+      const opcion = p.getByRole('button', { name: new RegExp(`^${texto}(?:\\s|$)`) });
+      assert.equal(await opcion.count(), 1, `la opción "${texto}" no aparece exactamente una vez visible`);
+      assert(await opcion.isVisible(), `la opción "${texto}" no es visible`);
+      await opcion.click();
+      assert.equal(await opcion.getAttribute('aria-pressed'), 'true', `la opción "${texto}" no quedó seleccionada`);
+    }
+
+    const acciones = p.locator('#recomendacion .accion:visible');
+    await acciones.first().waitFor({ timeout: 10000 });
+    assert(await acciones.count() > 0, 'la guía no generó ninguna acción');
+
+    for (let i = 0; i < await acciones.count(); i++) {
+      const accion = acciones.nth(i);
+      const titulo = accion.locator('.accion-titulo');
+      const orden = accion.locator('.accion-orden');
+      assert.equal(await titulo.count(), 1, `la acción ${i + 1} no tiene un único título`);
+      assert(await titulo.isVisible(), `el título de la acción ${i + 1} no es visible`);
+      assert((await titulo.innerText()).trim().length > 0, `la acción ${i + 1} tiene el título vacío`);
+      assert.equal(await orden.count(), 1, `la acción ${i + 1} no tiene un único orden`);
+      assert.equal(
+        (await orden.innerText()).trim(),
+        String(i + 1).padStart(2, '0'),
+        `la acción ${i + 1} no lleva el orden consecutivo esperado`,
+      );
     }
 
     assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
   });
 
-  // ── 2. Preflight con máquina limitada (móvil) ───────────────────────────
-  await probar('preflight con máquina limitada en móvil', 375, 667, async (p, errores) => {
-    await p.locator('#file-upload').setInputFiles(GCODE_FIXTURE);
-    await p.locator('.panel-body').waitFor({ timeout: 15000 });
-    await p.waitForTimeout(1200);
-
-    // Seleccionar una máquina con cerramiento desconocido (Ender 3 V3 SE)
-    await p.locator('#preflight-maquina').selectOption('ender-3-v3-se');
-    await p.waitForTimeout(500);
-
-    // El G-code es PLA; no debería haber avisos de cámara para PLA. Pero el
-    // selector debe funcionar y el preflight seguir presente.
-    assert.equal(await p.locator('.preflight').count(), 1, 'falta el preflight');
-    assert.equal(await p.locator('#preflight-maquina').inputValue(), 'ender-3-v3-se', 'la máquina no se seleccionó');
-
-    assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
-  });
-
-  // ── 3. Flujo con 3MF ─────────────────────────────────────────────────────
-  await probar('flujo completo con 3MF en escritorio', 1280, 900, async (p, errores) => {
+  // ── 4. Flujo con 3MF de proyecto ────────────────────────────────────────
+  await probar('flujo completo con 3MF de proyecto en escritorio', 1280, 900, async (p, errores) => {
     await p.locator('#file-upload').setInputFiles({
       name: 'proyecto-sintetico.3mf',
       mimeType: 'model/3mf',
       buffer: Buffer.from(crear3mfSintetico(crearGcodeSintetico())),
     });
-    // El 3MF puede tardar en leerse
-    await p.waitForTimeout(5000);
 
-    // O bien el visor 3D, o bien un mensaje de no soportado, o bien el análisis
-    const tieneVisor = await p.locator('.viewer-3d-container, .canvas-placeholder, .panel-body, .file-info').count();
-    assert(tieneVisor > 0, 'no se pintó nada tras subir el 3MF');
+    const esperado = 'proyecto-sintetico.3mf · placa 1';
+    const nombre = p.locator('.file-name').filter({ hasText: esperado });
+
+    await nombre.waitFor({ timeout: 15000 });
+    assert.equal(await nombre.count(), 1, 'el 3MF no muestra una única cabecera');
+    assert((await nombre.innerText()).includes(esperado));
+
+    for (const selector of ['.panel-body', '.analisis-principal', '.preflight', '.viewer-3d-container canvas']) {
+      const elemento = p.locator(selector).first();
+      await elemento.waitFor({ timeout: 15000 });
+      assert(await elemento.isVisible(), `el elemento ${selector} no es visible`);
+    }
+    await comprobarModeloCargado(p, 'Vista 3D del archivo 3MF proyecto-sintetico.3mf');
 
     assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
   });
 
-  // ── 4. Restaurar desde el historial ──────────────────────────────────────
+  // ── 5. OBJ mínimo en memoria ────────────────────────────────────────────
+  await probar('OBJ mínimo en memoria llega al visor 3D', 1280, 900, async (p, errores) => {
+    const obj = ['v 0 0 0', 'v 10 0 0', 'v 0 10 0', 'f 1 2 3', ''].join('\n');
+    await p.locator('#file-upload').setInputFiles({
+      name: 'triangulo-sintetico.obj',
+      mimeType: 'model/obj',
+      buffer: Buffer.from(obj),
+    });
+
+    const canvas = p.locator('.viewer-3d-container canvas');
+    await canvas.waitFor({ timeout: 15000 });
+    assert.equal(await canvas.count(), 1, 'el OBJ no llegó a un único lienzo 3D');
+    assert(await canvas.isVisible(), 'el lienzo del OBJ no es visible');
+    assert.equal(await p.locator('.canvas-placeholder').count(), 0, 'el OBJ cayó en un placeholder genérico');
+    await comprobarModeloCargado(p, 'Vista 3D del archivo OBJ triangulo-sintetico.obj');
+    for (const selector of ['.analisis-principal', '.panel-body', '.visor-trayectoria-lienzo']) {
+      assert.equal(await p.locator(selector).count(), 0, `el OBJ no debe generar ${selector}`);
+    }
+    // .file-info es la cabecera normal de un archivo cargado, no un placeholder.
+
+    assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
+  });
+
+  // ── 6. Restaurar desde el historial es obligatorio ───────────────────────
   await probar('restaurar análisis desde el historial', 1280, 900, async (p, errores) => {
     await p.locator('#file-upload').setInputFiles(GCODE_FIXTURE);
     await p.locator('.panel-body').waitFor({ timeout: 15000 });
@@ -167,19 +283,20 @@ try {
     await p.locator('button[aria-label="Cerrar archivo"]').click();
     await p.waitForTimeout(1000);
 
-    // Restaurar desde Últimos análisis
+    // Exigir una entrada en Últimos análisis y restaurarla.
     const reciente = p.locator('.recientes-boton').first();
-    if (await reciente.count() > 0) {
-      await reciente.click();
-      await p.waitForTimeout(1000);
-      await p.locator('.panel-body').waitFor({ timeout: 10000 });
-      assert.equal(await p.locator('.panel-body').count(), 1, 'el análisis no se restauró');
-    }
+    assert(await reciente.count() > 0, 'no hay entradas recientes para restaurar');
+    await reciente.click();
+    await p.waitForTimeout(1000);
+    const panel = p.locator('.panel-body');
+    await panel.waitFor({ timeout: 10000 });
+    assert.equal(await panel.count(), 1, 'el análisis no se restauró');
+    assert(await panel.isVisible(), 'el análisis restaurado no es visible');
 
     assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
   });
 
-  // ── 5. Taller ────────────────────────────────────────────────────────────
+  // ── 7. Taller con gramos ─────────────────────────────────────────────────
   await probar('Taller: coste y aritmética con ÷ 1000', 1280, 900, async (p, errores) => {
     await p.locator('#file-upload').setInputFiles({
       name: 'prusa-sintetico.gcode',
@@ -211,6 +328,7 @@ try {
     assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
   });
 
+  // ── 8. Taller sin gramos ─────────────────────────────────────────────────
   await probar('Taller: Cura sin gramos', 1280, 900, async (p, errores) => {
     await p.locator('#file-upload').setInputFiles({
       name: 'cura-sintetico.gcode',
@@ -225,24 +343,32 @@ try {
     assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
   });
 
-  // ── 6. Preflight con aviso bloqueante (simulado) ─────────────────────────
-  await probar('preflight muestra aviso bloqueante con máquina limitada', 1280, 900, async (p, errores) => {
-    await p.locator('#file-upload').setInputFiles(GCODE_FIXTURE);
+  // ── 9. Preflight escritorio: ABS y cámara cerrada ─────────────────────────
+  await probar('preflight escritorio exige cámara cerrada para ABS', 1280, 900, async (p, errores) => {
+    await p.locator('#file-upload').setInputFiles({
+      name: 'abs-sintetico.gcode',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(gcodeAbs),
+    });
     await p.locator('.panel-body').waitFor({ timeout: 15000 });
     await p.waitForTimeout(1200);
 
-    // Seleccionar una máquina con cerramiento desconocido (Ender 3 V3 SE)
-    await p.locator('#preflight-maquina').selectOption('ender-3-v3-se');
+    // La MK4S es abierta: el preflight debe mostrar el aviso bloqueante de ABS.
+    await p.locator('#preflight-maquina').selectOption('prusa-mk4s');
     await p.waitForTimeout(500);
 
-    // El preflight sigue presente y funcional
+    const aviso = p.locator('li.preflight-aviso--bloqueante:visible').filter({
+      hasText: /ABS necesita cámara cerrada y tu máquina está abierta/,
+    });
+    await aviso.waitFor({ timeout: 10000 });
+    assert.equal(await aviso.count(), 1, 'falta un único aviso bloqueante visible de cámara cerrada');
     assert.equal(await p.locator('.preflight').count(), 1, 'falta el preflight');
-    assert.equal(await p.locator('#preflight-maquina').inputValue(), 'ender-3-v3-se', 'la máquina no se seleccionó');
+    assert.equal(await p.locator('#preflight-maquina').inputValue(), 'prusa-mk4s', 'la máquina no se seleccionó');
 
     assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
   });
 
-  // ── 7. La máquina elegida: se guarda, se recuerda y se comparte ───────────
+  // ── 10. La máquina elegida: se guarda, se recuerda y se comparte ──────────
   /*
    * La máquina elegida es una preferencia del navegador, no un dato del
    * archivo: tiene que sobrevivir a la recarga y la tienen que ver todos los
@@ -313,6 +439,91 @@ try {
     );
 
     assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
+  });
+
+  // ── 11. ZIP con demasiadas entradas: preflight visible y sin FileReader ──
+  await probar('3MF con 10.001 entradas se rechaza antes del visor', 1280, 900, async (p, errores) => {
+    const entradas = Object.create(null);
+    for (let i = 0; i < 10_001; i++) entradas[`relleno/${i}.txt`] = strToU8('x');
+    const zip = zipSync(entradas, { level: 0 });
+    await p.evaluate(() => {
+      const originalReader = FileReader.prototype.readAsArrayBuffer;
+      const originalBuffer = File.prototype.arrayBuffer;
+      window.__lecturas3mf = { reader: 0, buffer: 0 };
+      FileReader.prototype.readAsArrayBuffer = function (file) {
+        if (file.name === 'muchas-entradas.3mf') window.__lecturas3mf.reader++;
+        return originalReader.call(this, file);
+      };
+      File.prototype.arrayBuffer = function () {
+        if (this.name === 'muchas-entradas.3mf') window.__lecturas3mf.buffer++;
+        return originalBuffer.call(this);
+      };
+    });
+    await p.locator('#file-upload').setInputFiles({
+      name: 'muchas-entradas.3mf',
+      mimeType: 'model/3mf',
+      buffer: Buffer.from(zip),
+    });
+    await p.getByRole('alert').filter({ hasText: /10[.\u00a0\u202f]000 entradas/ }).first().waitFor({ timeout: 15000 });
+    assert.deepEqual(await p.evaluate(() => window.__lecturas3mf), { reader: 0, buffer: 0 },
+      'el ZIP inválido no llega a FileReader ni a arrayBuffer');
+    assert.equal(await p.locator('.panel-body').count(), 0, 'el ZIP inválido no publica análisis parcial');
+    assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
+  });
+
+  // ── 12. OBJ n-gon: 1.000.001 triángulos emitidos, sin loader ─────────────
+  await probar('OBJ n-gon sobre el límite se rechaza antes del loader', 1280, 900, async (p, errores) => {
+    const lineas = ['v 0 0 0', 'v 1 0 0', 'v 0 1 0'];
+    let referencias = 1_000_003;
+    let primera = true;
+    while (referencias > 0) {
+      const cantidad = Math.min(100_000, referencias);
+      referencias -= cantidad;
+      const prefijo = primera ? 'f ' : '';
+      primera = false;
+      lineas.push(`${prefijo}${Array(cantidad).fill('1').join(' ')}${referencias > 0 ? ' \\' : ''}`);
+    }
+    const texto = lineas.join('\n');
+    await p.evaluate(() => {
+      const original = FileReader.prototype.readAsArrayBuffer;
+      window.__lecturasObj = 0;
+      FileReader.prototype.readAsArrayBuffer = function (file) {
+        if (file.name === 'ngon-limite.obj') window.__lecturasObj++;
+        return original.call(this, file);
+      };
+    });
+    await p.locator('#file-upload').setInputFiles({
+      name: 'ngon-limite.obj',
+      mimeType: 'model/obj',
+      buffer: Buffer.from(texto),
+    });
+    await p.getByRole('alert').filter({ hasText: /1[.\u00a0\u202f]000[.\u00a0\u202f]000 triángulos/ }).first().waitFor({ timeout: 15000 });
+    assert.equal(await p.evaluate(() => window.__lecturasObj), 0, 'el OBJ inválido no llega a FileReader ni a OBJLoader');
+    assert.equal(await p.locator('.panel-body').count(), 0, 'el OBJ inválido no publica análisis parcial');
+    assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
+  });
+
+  // ── 13. HTTP same-origin fallido y abortos externos ───────────────────────
+  await probar('HTTP same-origin 4xx/5xx se registra y los abortos externos se ignoran', 1280, 900, async (p, errores) => {
+    for (const status of [404, 500]) {
+      const ruta = `/__verify_e2e_http_${status}`;
+      await p.route(`${origenServidor}${ruta}`, route => route.fulfill({ status, body: 'respuesta de prueba' }));
+      const recibido = await p.evaluate(async ruta => (await fetch(ruta)).status, ruta);
+      assert.equal(recibido, status, `la respuesta sintética debe devolver HTTP ${status}`);
+      assert.ok(errores.some(error => error.startsWith(`HTTP ${status}:`) && error.includes(ruta)),
+        `una respuesta same-origin HTTP ${status} debe registrarse como fallo`);
+    }
+
+    const erroresAntesDelAborto = errores.length;
+    await p.evaluate(async () => {
+      try {
+        await fetch('https://example.invalid/verify-e2e-aborto');
+      } catch {
+        // El contexto aborta las peticiones externas a propósito.
+      }
+    });
+    assert.equal(errores.length, erroresAntesDelAborto,
+      'un aborto externo no debe registrarse como fallo de la aplicación');
   });
 } finally {
   await browser.close();

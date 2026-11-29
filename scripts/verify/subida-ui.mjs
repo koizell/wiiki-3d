@@ -125,7 +125,84 @@ try {
     'Elegir el archivo no debe sacar de /taller'
   );
 
-  console.log('OK: arrastre → análisis → coste; varios archivos se rechazan; se puede subir desde /taller.');
+  // ── 5 · Límite por selector y drop: conserva el válido y no lo lee ────────
+  const limitas = await browser.newPage();
+  await limitas.goto(base);
+  const zonaLimite = limitas.locator('.upload-zone');
+  await zonaLimite.waitFor();
+
+  await limitas.evaluate(() => {
+    const originales = {
+      fileReader: FileReader.prototype.readAsArrayBuffer,
+      arrayBuffer: File.prototype.arrayBuffer,
+      stream: File.prototype.stream,
+      text: Blob.prototype.text,
+    };
+    window.__lecturasLimite = { fileReader: 0, arrayBuffer: 0, stream: 0, text: 0 };
+    const objetivo = (file) => file?.name?.startsWith('demasiado-grande');
+    FileReader.prototype.readAsArrayBuffer = function (file) {
+      if (objetivo(file)) window.__lecturasLimite.fileReader++;
+      return originales.fileReader.call(this, file);
+    };
+    File.prototype.arrayBuffer = function () {
+      if (objetivo(this)) window.__lecturasLimite.arrayBuffer++;
+      return originales.arrayBuffer.call(this);
+    };
+    File.prototype.stream = function () {
+      if (objetivo(this)) window.__lecturasLimite.stream++;
+      return originales.stream.call(this);
+    };
+    Blob.prototype.text = function () {
+      window.__lecturasLimite.text++;
+      return originales.text.call(this);
+    };
+    window.__archivoLimite = (nombre) => {
+      const file = new File(['G1 X1'], nombre, { type: 'text/plain' });
+      Object.defineProperty(file, 'size', { value: 250_000_001 });
+      return file;
+    };
+  });
+
+  await zonaLimite.evaluate((element) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(window.__archivoLimite('demasiado-grande-drop.gcode'));
+    element.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+  });
+  await limitas.getByRole('alert').filter({ hasText: /250[.\u00a0\u202f]000[.\u00a0\u202f]000 bytes/ }).waitFor();
+  assert.equal(await limitas.locator('.file-name').count(), 0, 'el drop oversize no publica un archivo inválido');
+  assert.deepEqual(await limitas.evaluate(() => window.__lecturasLimite),
+    { fileReader: 0, arrayBuffer: 0, stream: 0, text: 0 }, 'el drop oversize no provoca lecturas');
+
+  await zonaLimite.evaluate((element, texto) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([texto], 'anterior.gcode', { type: 'text/plain' }));
+    element.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+  }, contenido);
+  await limitas.getByRole('heading', { name: 'Archivo: anterior.gcode' }).waitFor();
+  await limitas.locator('.panel-body').waitFor();
+  await limitas.evaluate(() => {
+    window.__lecturasLimite = { fileReader: 0, arrayBuffer: 0, stream: 0, text: 0 };
+  });
+
+  await limitas.evaluate(() => {
+    const input = document.querySelector('#file-upload');
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(window.__archivoLimite('demasiado-grande-selector.gcode'));
+    input.files = dataTransfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await limitas.getByRole('alert').filter({ hasText: /250[.\u00a0\u202f]000[.\u00a0\u202f]000 bytes/ }).waitFor();
+  assert.equal(await limitas.getByRole('heading', { name: 'Archivo: anterior.gcode' }).count(), 1,
+    'el selector oversize no sustituye el archivo válido');
+  assert.equal(await limitas.locator('.visor-trayectoria-lienzo').count(), 0,
+    'el rechazo no conserva una trayectoria parcial o anterior');
+  assert.equal(await limitas.locator('.panel-body').count(), 0,
+    'el rechazo no conserva metadatos parciales o anteriores');
+  assert.deepEqual(await limitas.evaluate(() => window.__lecturasLimite),
+    { fileReader: 0, arrayBuffer: 0, stream: 0, text: 0 }, 'el selector oversize no provoca lecturas');
+  await limitas.close();
+
+  console.log('OK: arrastre → análisis → coste; varios archivos y límites se rechazan sin leer ni sustituir el válido.');
 } finally {
   await browser.close();
   servidor.detener();

@@ -8,6 +8,7 @@ import type { JevClassification, ProjectMetadata } from '../services/types';
 import { detectFileType, toErrorMessage, type FileType } from '../lib/files';
 import { guardarAnalisis } from '../lib/storage';
 import { materialUnico } from '../lib/materiales';
+import { ErrorLimiteArchivo, leerZip3mfValidado, validarTamanoArchivo } from '../lib/limites-archivo.ts';
 import { ActionsContext, StateContext, type EntradaRestaurable } from './contexts';
 
 /**
@@ -60,6 +61,18 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
 
   const loadFile = (selected: File) => {
     const detectedType = detectFileType(selected.name);
+
+    try {
+      validarTamanoArchivo(selected);
+    } catch (error) {
+      if (!(error instanceof ErrorLimiteArchivo)) throw error;
+      // El archivo anterior sigue siendo el válido. Lo que se descarta es
+      // cualquier resultado parcial asociado al intento rechazado; no se
+      // borran los datos ya válidos del archivo anterior.
+      setAnalysisError(error.message);
+      setAnalysisStatus('error');
+      return;
+    }
 
     setFile(selected);
     setFileType(detectedType);
@@ -131,10 +144,10 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
 
     const runProyecto = async () => {
       try {
-        const datos = await file.arrayBuffer();
+        const datos = await leerZip3mfValidado(file);
         if (controller.signal.aborted) return;
 
-        const proyecto = await leerProyecto3mfAsync(datos);
+        const proyecto = await leerProyecto3mfAsync(datos.buffer);
         if (controller.signal.aborted) return;
 
         // Un 3MF de malla —el que exporta un CAD— no lleva G-code, y eso no es un
@@ -163,8 +176,9 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
         if (controller.signal.aborted) return;
         // Un 3MF que no se puede abrir no es un fallo de la aplicación: es un
         // archivo que no lleva lo que se le pidió. Se avisa y se sigue.
+        setTrayectoria(null);
         setAnalysisError(toErrorMessage(error));
-        setAnalysisStatus('unsupported');
+        setAnalysisStatus(error instanceof ErrorLimiteArchivo ? 'error' : 'unsupported');
       }
     };
 
@@ -205,6 +219,8 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
         setAnalysisStatus('done');
       } catch (error) {
         if (controller.signal.aborted) return;
+        setMetadata(null);
+        setTrayectoria(null);
         setAnalysisError(toErrorMessage(error));
         setAnalysisStatus('error');
       }

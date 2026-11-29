@@ -21,8 +21,8 @@ import { textoMaterial, riesgoDelMaterial } from '../lib/materiales';
  * quiera la lista entera tiene el enlace de debajo, que es una decisión —no un
  *Lippshack— que obliga a mirar `/historial` para ver que existe.
  *
- * El enlace es `<Link>` y no un `<a>` a pelo, porque enrutado sin recarga es lo que
- * hace que el estado del análisis sobreviva a cambiar de vista —D8—.
+ * El enlace usa `reloadDocument` a propósito: `/historial` es una ruta privada
+ * y no debe heredar GA4. IndexedDB conserva el historial aunque cambie el documento.
  */
 export function Recientes() {
   const disponible = useAlmacenamiento();
@@ -75,7 +75,7 @@ export function Recientes() {
           </li>
         ))}
       </ul>
-      <Link to="/historial" className="recientes-enlace">
+      <Link to="/historial" className="recientes-enlace" reloadDocument>
         Ver el historial completo
       </Link>
     </section>

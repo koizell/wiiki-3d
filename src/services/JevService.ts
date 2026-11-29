@@ -109,7 +109,10 @@ interface JevQuestion {
 }
 
 interface JevRequestPayload {
-  state: ProjectMetadata;
+  state: Pick<
+    ProjectMetadata,
+    'material' | 'bedTemp' | 'layerHeight' | 'hasOverhangs' | 'overhangAngle'
+  >;
   /**
    * Preguntas indexadas por su ID.
    *
@@ -151,7 +154,13 @@ interface JevUnavailableBody {
  */
 export function buildJevPayload(metadata: ProjectMetadata): JevRequestPayload {
   return {
-    state: metadata,
+    state: {
+      material: metadata.material,
+      bedTemp: metadata.bedTemp,
+      layerHeight: metadata.layerHeight,
+      hasOverhangs: metadata.hasOverhangs,
+      overhangAngle: metadata.overhangAngle,
+    },
     questions: {
       risk_level: {
         type: 'choice',

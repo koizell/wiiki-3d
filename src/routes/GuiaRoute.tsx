@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import DibujoSintoma from '../components/DibujoSintoma';
 import DiagnosticoGuia from '../components/DiagnosticoGuia';
@@ -40,8 +40,8 @@ import type { ProjectMetadata } from '../services/types';
  *
  * Ahora es un **instrumento**:
  *
- * - La **pregunta** del diferencial es lo grande, y el veredicto llega al
- *   contestar. El texto de las dos caras no se borra: baja a un desplegable.
+ * - La **pregunta** del diferencial conserva ambas observaciones visibles en
+ *   botones apilados; responder es opcional y no establece un diagnóstico.
  * - Las **opciones** son tarjetas con el detalle que ya estaba escrito en el
  *   contenido, y al marcar se dibuja el trazo azul de la spec §6.
  * - Las **tarjetas de conocimiento** llevan su cifra en grande y su cuerpo en
@@ -75,6 +75,7 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
   const { slug } = useParams();
   const { hash } = useLocation();
   const guia = guiaPorSlug(slug);
+  const slugAnterior = useRef<string | undefined>(undefined);
   const { metadata } = useAnalysis();
 
   /*
@@ -123,7 +124,10 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
    * se quiere, y no depende de esta bandera.
    */
   useEffect(() => {
-    limpiar();
+    if (slugAnterior.current !== slug) {
+      slugAnterior.current = slug ?? undefined;
+      limpiar();
+    }
     setElegidas(guia ? precontestar(guia, metadata) : {});
     // `metadata` se lee pero no se sigue a propósito: ver el comentario de arriba.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -228,6 +232,7 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
       */}
       <StepperEtapas
         contestadas={contestadas}
+        totalPreguntas={guia.diferencial.comprobaciones.length}
         totalVariables={guia.variables.length}
         acciones={reglas.length}
         tarjetas={tarjetas.length}
@@ -394,18 +399,9 @@ function Cabecera({ guia }: { guia: Guia }) {
 /**
  * Etapa 1 · El diferencial.
  *
- * ## Lo que ha cambiado
- *
- * Antes eran **dos tarjetas de texto verde y rojo, enfrentadas**, por comprobación,
- * y las tres ocupaban una pantalla antes de poder hacer nada. El lector tenía que
- * leer las seis caras para saber si su problema era el que buscaba.
- *
- * Ahora la **pregunta** es lo grande, con dos botones, y el veredicto —«es este
- * problema» o «es otro problema»— aparece **cuando se contesta**. Las dos caras
- * siguen escritas, debajo, en un desplegable.
- *
- * Y el texto de entrada sigue diciendo lo mismo: si las tres son «no», no es este
- * problema, y sale el camino al que sí lo es.
+ * Ambas observaciones permanecen visibles; responder es opcional.
+ * Una negativa ofrece una guía alternativa sin establecer un diagnóstico
+ * ni impedir continuar con las variables y acciones de esta guía.
  */
 function EtapaDiferencial({
   guia,
@@ -420,19 +416,11 @@ function EtapaDiferencial({
 
   return (
     <section className="etapa etapa--diferencial" id="diagnostico">
-      {/*
-        El título es corto a propósito: dice **qué** hay que hacer, y el texto de
-        entrada dice **con qué** se confunde. Antes el título llevaba el nombre del
-        problema de al lado («descártalo como separación entre capas») y el texto de
-        entrada lo repetía entero: dos veces lo mismo, y en un móvil el título
-        ocupaba tres líneas.
-      */}
       <h2 className="etapa-titulo">
-        <span className="etapa-num">1</span> Antes de tocar nada: descártalo
+        <span className="etapa-num">1</span> Antes de cambiar ajustes: comprueba lo que ves
       </h2>
       <p className="etapa-intro">
-        {mayuscula(guia.diferencial.contra)}. Si las tres dicen que no, no es este
-        problema.
+        Elige la descripción que mejor coincide con tu pieza. Puedes continuar sin responder.
       </p>
 
       <ul className="comprobaciones">
@@ -447,13 +435,12 @@ function EtapaDiferencial({
       </ul>
 
       {/*
-        La salida aparece **cuando hace falta**: si alguna comprobación es «no», el
-        problema no es este y hay que ir al lado. Antes estaba siempre, que es lo
-        mismo que no estar nunca.
+        Una respuesta «no» ofrece la alternativa existente, sin diagnosticar ni
+        impedir continuar con las variables de esta guía.
       */}
       {algunaNo && guia.diferencial.siNo && (
         <div className="diferencial-salida">
-          <span>Si has contestado «no», el problema es otro</span>
+          <span>También puedes consultar esta guía y comparar sus indicaciones.</span>
           <Link className="boton boton--ruta" to={`/wiki/${guia.diferencial.siNo.guia}`}>
             {guia.diferencial.siNo.etiqueta}
             <span aria-hidden="true"> →</span>
@@ -834,15 +821,4 @@ function EnlaceGuia({ guia, etiqueta }: { guia: string; etiqueta: string }) {
       <span aria-hidden="true"> →</span>
     </Link>
   );
-}
-
-/**
- * La primera letra en mayúscula.
- *
- * `contra` es una enumeración en minúsculas —«separación entre capas», «voladizo
- * que cuelga»— porque se leía después de «descártalo como». Ahora abre la frase
- * del texto de entrada, y una frase no empieza en minúscula.
- */
-function mayuscula(texto: string): string {
-  return texto.length === 0 ? texto : texto.charAt(0).toUpperCase() + texto.slice(1);
 }

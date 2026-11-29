@@ -104,6 +104,30 @@ jobs:
           set -o pipefail
           npm run verify:wiki 2>&1 | tee wiki-verificacion.log
 
+      - name: Verificar contenido de AdSense
+        run: npm run verify:adsense-contenido
+
+      - name: Verificar interfaz de AdSense
+        run: npm run verify:adsense-ui
+
+      - name: Verificar SEO de guías
+        run: npm run verify:seo-guia-selftest
+
+      - name: Verificar E2E
+        run: npm run verify:e2e
+
+      - name: Verificar analítica
+        run: npm run verify:analitica
+
+      - name: Verificar límites de archivos
+        run: npm run verify:limites
+
+      - name: Verificar Jev
+        run: npm run verify:jev
+
+      - name: Verificar comprobaciones
+        run: npm run verify:comprobaciones
+
       # El log de la wiki como artefacto, para que se pueda leer sin ser
       # administrador del repositorio. Es lo que hace falta para poder cerrar el
       # PENDIENTE de arriba.

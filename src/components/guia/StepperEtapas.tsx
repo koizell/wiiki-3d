@@ -12,18 +12,18 @@ import { useMovimiento } from '../../lib/movimiento';
  * Ahora el recorrido **está en la guía** y cada etapa dice su estado. Es la misma
  * información que había, puesta donde se usa.
  *
- * Los botones son botones de verdad y no enlaces: cambian el estado, no la URL.
- * La URL no cambia porque la guía es un documento, no una aplicación, y un lector
- * que recibe el enlace tiene que ver lo mismo que quien está interactuando.
+ * Los enlaces conservan el ancla para poder compartir cada etapa de la guía.
  */
 export default function StepperEtapas({
   contestadas,
+  totalPreguntas,
   totalVariables,
   acciones,
   tarjetas,
   activa,
 }: {
   contestadas: number;
+  totalPreguntas: number;
   totalVariables: number;
   acciones: number;
   tarjetas: number;
@@ -40,7 +40,7 @@ export default function StepperEtapas({
    * botón que moviera el scroll sin tocar la URL dejaría de poder enlazarse.
    */
   const etapas = [
-    { numero: '1', titulo: 'Descártalo', estado: '3 preguntas', ancla: 'diagnostico' },
+    { numero: '1', titulo: 'Comprobar', estado: `${totalPreguntas} preguntas`, ancla: 'diagnostico' },
     { numero: '2', titulo: 'Tu montaje', estado: `${contestadas} de ${totalVariables}`, ancla: 'montaje' },
     { numero: '3', titulo: 'Saber', estado: `${tarjetas} tarjetas`, ancla: 'conocimiento' },
     { numero: '4', titulo: 'Acciones', estado: `${acciones} acciones`, ancla: 'recomendacion' },

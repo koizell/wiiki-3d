@@ -1,5 +1,10 @@
 # Informe de la revisión de AdSense — 2026-10-19
 
+> **Nota de lectura · 2026-11-28.** Este informe conserva las cifras y el estado
+> medidos el 19 de octubre. No describen necesariamente el despliegue actual. El
+> seguimiento vigente está en
+> [`docs/crecimiento/2026-11-28-estudio-adsense-craft-anything.md`](crecimiento/2026-11-28-estudio-adsense-craft-anything.md).
+
 > **Qué es este documento.** La evidencia de qué encuentra un revisor en cada
 > página del sitio, con cifras medidas y no estimadas, y el estado de cada
 > punto de la lista de congelación del plan 60 (§2.1).

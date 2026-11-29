@@ -7,7 +7,14 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import ControlesVisor from './ControlesVisor';
 import { geometriaTrayectoria } from '../lib/trayectoria-render';
 import type { Trayectoria } from '../services/GcodeTrayectoria';
-import { finBinarioSTL, validarSTL } from '../lib/stl-binario';
+import { finBinarioSTL } from '../lib/stl-binario';
+import {
+  ErrorLimiteArchivo,
+  validarObjArchivo,
+  validarStlArchivo,
+  validarTamanoArchivo,
+  validarZip3mfArchivo,
+} from '../lib/limites-archivo.ts';
 import { recentrarGrupo3mf } from '../lib/recentrar-grupo-3mf';
 
 /**
@@ -223,10 +230,8 @@ function Viewer3D({ file, fileType, trayectoria, onChooseFile }: Viewer3DProps) 
         return;
       }
       try {
-        if (fileType === 'stl') {
-          await validarSTL(contents, () => { if (cancelled) throw new Error('Lectura cancelada'); });
-          if (cancelled) return;
-        }
+        // Preflight already validated contents and limits before FileReader.
+        if (cancelled) return;
         const model = buildModel(fileType, contents);
 
         // Un 3MF sin geometría no está roto: es un proyecto recién creado, solo
@@ -327,12 +332,31 @@ function Viewer3D({ file, fileType, trayectoria, onChooseFile }: Viewer3DProps) 
         setLoading(false);
       } catch (err) {
         if (cancelled) return;
+        if (err instanceof ErrorLimiteArchivo) {
+          fail(err.message);
+          return;
+        }
         console.error(err);
         fail(LOAD_ERROR_MESSAGE[fileType]);
       }
     };
     reader.onerror = () => fail(LOAD_ERROR_MESSAGE[fileType]);
-    reader.readAsArrayBuffer(file);
+
+    const preflight = async () => {
+      try {
+        validarTamanoArchivo(file);
+        const cancelado = () => { if (cancelled) throw new Error('Lectura cancelada'); };
+        if (fileType === 'stl') await validarStlArchivo(file, {}, cancelado);
+        else if (fileType === 'obj') await validarObjArchivo(file);
+        else await validarZip3mfArchivo(file);
+        if (cancelled) return;
+        reader.readAsArrayBuffer(file);
+      } catch (error) {
+        if (cancelled) return;
+        fail(error instanceof ErrorLimiteArchivo ? error.message : LOAD_ERROR_MESSAGE[fileType]);
+      }
+    };
+    void preflight();
 
     // 5. Bucle de animación
     let animationId: number;
@@ -486,7 +510,8 @@ function buildObj(data: ArrayBuffer): THREE.Object3D | null {
 /** STL: una sola malla sin color, así que se le aplica el material de la app. */
 function buildStl(data: ArrayBuffer): THREE.Object3D {
   const fin = finBinarioSTL(data);
-  const geometry = new STLLoader().parse(fin !== null && fin < data.byteLength ? data.slice(0, fin) : data);
+  const parsed = new STLLoader().parse(fin !== null && fin < data.byteLength ? data.slice(0, fin) : data);
+  const geometry = parsed;
   if (!geometry.getAttribute('position')?.count) {
     geometry.dispose();
     throw new Error('STL vacío o inválido');

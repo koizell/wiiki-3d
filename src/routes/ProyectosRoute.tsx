@@ -201,7 +201,7 @@ export default function ProyectosRoute() {
               </li>
             ))}
           </ul>
-          <Link className="recientes-enlace" to="/historial">
+          <Link className="recientes-enlace" to="/historial" reloadDocument>
             Ver todos los análisis
           </Link>
         </section>
