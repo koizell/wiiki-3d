@@ -4,6 +4,8 @@
  * No consulta ninguna cuenta: el navegador sustituye gtag por una sonda y todas
  * las peticiones externas se abortan. Se comprueban rutas, eventos mínimos y que
  * filename, G-code, trayectoria y texto de búsqueda no salen del navegador.
+ * No acredita Enhanced Measurement ni la unicidad de page views en la cuenta
+ * real de GA4: ese comportamiento sigue PENDIENTE de evidencia humana.
  *
  * Uso: node scripts/verify/eventos-analitica.mjs
  */
@@ -76,8 +78,19 @@ function exigirPaginas(capturados, rutas) {
   assert.deepEqual(
     paginas.map((evento) => evento.parametros.page_path),
     rutas,
-    'cada ruta pública debe producir exactamente una page_view',
+    'cada ruta pública debe producir exactamente una page_view manual',
   );
+  for (const pagina of paginas) {
+    const ubicacion = new URL(pagina.parametros.page_location);
+    assert.equal(ubicacion.origin, origen, 'page_view debe usar el origen canónico del preview');
+    assert.equal(ubicacion.search, '', 'page_location no debe incluir query');
+    assert.equal(ubicacion.hash, '', 'page_location no debe incluir hash');
+    assert.equal(
+      pagina.parametros.page_location,
+      new URL(pagina.parametros.page_path, origen).href,
+      'page_location debe ser exactamente origin + pathname canónico',
+    );
+  }
 }
 
 function exigirPrivacidad(capturados) {
@@ -162,6 +175,14 @@ try {
       {},
       'la page view debe descartar rutas de guía desconocidas',
     );
+    assert.deepEqual(
+      modulo.sanitizarParametros('page_view', {
+        page_path: '/wiki',
+        page_location: `https://wiiki-3d.com/wiki?q=${CANARIO}#resultados`,
+      }),
+      { page_path: '/wiki', page_location: 'https://wiiki-3d.com/wiki' },
+      'page_location debe conservar sólo origin + pathname',
+    );
     assert.deepEqual(modulo.sanitizarParametros('guide_start', { guide_slug: 'guia-inexistente' }), {});
     assert.deepEqual(
       modulo.sanitizarParametros('guide_variable_answer', {
@@ -175,14 +196,14 @@ try {
     );
   });
 
-  await probar('portada: una página manual y page view automático desactivado', async (page) => {
+  await probar('portada: una página manual, ubicación canónica y page view inicial desactivado', async (page) => {
     await irA(page, `/?token=${CANARIO}#inicio`);
     await page.locator('.inicio-ruta').waitFor();
     const capturados = await eventos(page);
     exigirPaginas(capturados, ['/']);
     const config = await page.evaluate(() => window.__configGA4);
     assert.equal(config.length, 1, 'GA4 sólo debe configurarse una vez');
-    assert.equal(config[0].parametros.send_page_view, false, 'el page view automático debe estar desactivado');
+    assert.equal(config[0].parametros.send_page_view, false, 'el page view inicial automático debe estar desactivado');
     assert.ok(!JSON.stringify(capturados).includes(CANARIO), 'la page_view no debe incluir query ni hash');
   });
 

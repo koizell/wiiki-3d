@@ -63,6 +63,9 @@ export default function WikiIndexRoute() {
     const siguiente = new URLSearchParams(params);
     if (valor) siguiente.set('q', valor);
     else siguiente.delete('q');
+    // La ruta no cambia: no hay page_view manual nuevo. Enhanced Measurement
+    // podría generar uno por replaceState si está activo en GA4; ese
+    // comportamiento de cuenta sigue PENDIENTE de evidencia humana.
     setParams(siguiente, { replace: true });
     registrarEvento('wiki_search', { results_count: buscarGuias(valor).length });
   };

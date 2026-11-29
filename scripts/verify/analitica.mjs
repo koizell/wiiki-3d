@@ -65,7 +65,7 @@ function exigirPublico(estado, peticiones) {
   assert.equal(estado.desactivado, false, 'GA4 no debe quedar desactivado en una ruta pública');
   assert.equal(estado.js, 1, 'gtag(js) debe ejecutarse una vez');
   assert.equal(estado.config, 1, 'gtag(config) debe ejecutarse una vez');
-  assert.equal(estado.configuracion?.send_page_view, false, 'la config debe desactivar el page view automático');
+  assert.equal(estado.configuracion?.send_page_view, false, 'la config debe desactivar el page view inicial automático');
   assert.equal(estado.consentimiento, 2, 'Consent Mode debe inicializar sus dos regiones una vez');
   assert.deepEqual(
     estado.eventos.map((evento) => evento.nombre),
