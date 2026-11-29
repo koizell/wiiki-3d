@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { GUIAS } from '../lib/guias';
 import { AUTOR } from '../content/guias/autor';
+import PaginaConfianza, { type SeccionConfianza } from '../components/PaginaConfianza';
 
 /**
  * Páginas de información y transparencia: Acerca de, Contacto y Privacidad.
@@ -25,10 +26,13 @@ import { AUTOR } from '../content/guias/autor';
  */
 
 /** Una sección de una de estas páginas. */
-interface Seccion {
-  titulo: string;
-  cuerpo: React.ReactNode;
-}
+type Seccion = SeccionConfianza;
+
+/**
+ * Fecha real de la última pasada editorial documentada (2026-11-28), conservada
+ * como fecha de contenido. No declara vigencia jurídica ni se renueva automáticamente.
+ */
+const FECHA_REVISION = '2026-11-28';
 
 /**
  * El canal de contacto: `contacto@wiiki-3d.com`.
@@ -62,11 +66,25 @@ interface Seccion {
  */
 const CONTACTO = 'contacto@wiiki-3d.com';
 const INSTAGRAM = 'https://www.instagram.com/printelite3d/';
+const CUERPO_REPORTE = [
+  'URL de la guía:',
+  'Comportamiento esperado:',
+  'Comportamiento observado:',
+  'Material, chapa o máquina (si aplica):',
+].join('\n');
+const CORREO_REPORTE = `mailto:${CONTACTO}?subject=${encodeURIComponent(
+  'Corrección de una guía'
+)}&body=${encodeURIComponent(CUERPO_REPORTE)}`;
 
 /** Las secciones de cada página, en el orden en que se leen. */
-const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metodologia' | 'terminos', { titulo: string; secciones: Seccion[] }> = {
+const PAGINAS: Record<
+  'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metodologia' | 'terminos',
+  { titulo: string; resumen: string; secciones: Seccion[] }
+> = {
   'acerca-de': {
     titulo: 'Acerca de wiiki-3d',
+    resumen:
+      'Qué analiza, qué conserva en tu navegador y cómo las guías convierten un síntoma en acciones con fuentes.',
     secciones: [
       {
         titulo: 'Qué es',
@@ -140,6 +158,8 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
 
   contacto: {
     titulo: 'Contacto',
+    resumen:
+      'Un buzón de dominio para errores, correcciones y dudas sobre la publicación.',
     secciones: [
       {
         titulo: 'Cómo escribirnos',
@@ -176,6 +196,49 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
         ),
       },
       {
+        titulo: 'Reportar una corrección',
+        cuerpo: (
+          <div
+            className="contacto-reporte"
+            style={{
+              padding: '1rem',
+              background: 'var(--bg-panel)',
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radio-lg)',
+            }}
+          >
+            <p>
+              Abre el correo ya preparado e incluye estos datos para que la afirmación
+              se pueda localizar y comprobar:
+            </p>
+            <ol>
+              <li><strong>URL de la guía</strong> y apartado concreto.</li>
+              <li><strong>Comportamiento esperado</strong> según la fuente o la documentación.</li>
+              <li><strong>Comportamiento observado</strong> en la guía o en la herramienta.</li>
+              <li><strong>Material, chapa o máquina</strong>, si el caso depende de ellos.</li>
+            </ol>
+            <a
+              href={CORREO_REPORTE}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                minWidth: 44,
+                minHeight: 44,
+                padding: '0.65rem 0.9rem',
+                background: 'var(--accent)',
+                color: '#fff',
+                border: '1px solid var(--accent)',
+                borderRadius: 'var(--radio-sm)',
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              Abrir correo de reporte
+            </a>
+          </div>
+        ),
+      },
+      {
         titulo: 'Errores en una guía',
         cuerpo: (
           <p>
@@ -193,6 +256,8 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
 
   privacidad: {
     titulo: 'Política de privacidad',
+    resumen:
+      'Qué ocurre con tus archivos y metadatos, qué se guarda localmente y cómo funcionan la medición y la publicidad prevista.',
     secciones: [
       {
         titulo: 'Responsable del tratamiento',
@@ -426,6 +491,8 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
   },
   autor: {
     titulo: 'Quién escribe en wiiki-3d',
+    resumen:
+      'La firma editorial, el proceso de revisión y el catálogo de guías publicadas.',
     secciones: [
       {
         titulo: 'Quién está detrás',
@@ -486,6 +553,8 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
   },
   metodologia: {
     titulo: 'Cómo se verifica una guía',
+    resumen:
+      'Cómo se seleccionan las fuentes, se declaran los límites y se corrigen los errores antes de publicar.',
     secciones: [
       {
         titulo: 'Qué puedes esperar',
@@ -599,6 +668,8 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
   },
   terminos: {
     titulo: 'Términos de servicio',
+    resumen:
+      'Condiciones de uso, propiedad, límites y servicios de terceros.',
     secciones: [
       {
         titulo: 'Qué ofrece wiiki-3d',
@@ -711,17 +782,14 @@ const PAGINAS: Record<'acerca-de' | 'contacto' | 'privacidad' | 'autor' | 'metod
 };
 
 export default function InfoRoute({ pagina }: { pagina: keyof typeof PAGINAS }) {
-  const { titulo, secciones } = PAGINAS[pagina];
+  const { titulo, resumen, secciones } = PAGINAS[pagina];
 
   return (
-    <article className="wiki-info">
-      <h1>{titulo}</h1>
-      {secciones.map((s) => (
-        <section key={s.titulo}>
-          <h2>{s.titulo}</h2>
-          {s.cuerpo}
-        </section>
-      ))}
-    </article>
+    <PaginaConfianza
+      titulo={titulo}
+      resumen={resumen}
+      fechaRevision={FECHA_REVISION}
+      secciones={secciones}
+    />
   );
 }

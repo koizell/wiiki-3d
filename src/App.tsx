@@ -16,6 +16,7 @@ import UploadRoute from './routes/UploadRoute';
 import AnalysisPanel from './components/AnalysisPanel';import RielWiki from './components/RielWiki';
 import { IconoInicio, IconoProyectos, IconoTaller, IconoWiki } from './components/NavIconos';
 import SiteFooter from './components/SiteFooter';
+import SkipLink from './components/SkipLink';
 import RouteSeo from './components/RouteSeo';
 import AnalyticsRoute from './components/AnalyticsRoute';
 import { articuloParaCampo } from './lib/wiki-campos';
@@ -176,13 +177,25 @@ function AppShell() {
 
   return (
     <>
+      <SkipLink />
       <div className={`app-container${desplazable ? ' app-container--columna' : ''}${sinLateral ? ' app-container--sin-lateral' : ''}`}>
         <header className="top-bar">
-          <div className="logo">
+          <Link
+            to="/"
+            className="logo"
+            aria-label="wiiki-3d, ir al inicio"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              minHeight: 44,
+              color: 'inherit',
+              textDecoration: 'none',
+            }}
+          >
             <span className="logo-icon">◈</span>
             <span className="logo-text">wiiki-3d</span>
-          </div>
-          <nav className="top-nav">
+          </Link>
+          <nav className="top-nav" aria-label="Acciones de archivo">
             {/*
               El botón de subir se esconde **en la portada y sólo cuando no hay
               archivo**.
@@ -236,7 +249,7 @@ function AppShell() {
 
         <div className="main-layout">
           <aside className="sidebar-left">
-            <nav>
+            <nav aria-label="Navegación principal">
               {/*
                 `className` como función, y no como cadena: React Router añade la
                 clase `active` por su cuenta al enlace activo, y el CSS ya no la
@@ -273,7 +286,7 @@ function AppShell() {
             </nav>
           </aside>
 
-          <main className="canvas-area">
+          <main id="contenido-principal" className="canvas-area" tabIndex={-1}>
             {/*
               `Suspense` envuelve al `Outlet` entero y no a las rutas una por una,
               porque un `Suspense` por ruta duplicaría el mismo `fallback` cinco

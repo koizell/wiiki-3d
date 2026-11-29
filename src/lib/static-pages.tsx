@@ -85,6 +85,9 @@ import type { SeoPagina } from './seo';
 function Pagina({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <a className="skip-link-static" href="#contenido-principal">
+        Saltar al contenido
+      </a>
       <header className="wiki-info">
         <nav aria-label="Navegación del sitio">
           <a href="/">Inicio</a> · <a href="/wiki">Wiki 3D</a> · <a href="/taller">Taller</a>
@@ -96,7 +99,7 @@ function Pagina({ children }: { children: React.ReactNode }) {
           </p>
         </noscript>
       </header>
-      <main>{children}</main>
+      <main id="contenido-principal" tabIndex={-1}>{children}</main>
       <SiteFooter />
     </>
   );

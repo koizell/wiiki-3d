@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Trayectoria } from '../services/GcodeTrayectoria';
@@ -360,9 +361,9 @@ export default function VisorTrayectoria({
           <strong>{pico.caudal.toFixed(0)} mm³/s</strong>, en la capa{' '}
           <strong>{pico.capa + 1}</strong>
           {pico.tipo ? <> haciendo <strong>{pico.tipo}</strong></> : null}.{' '}
-          <a className="enlace-guia" href="/wiki/max-volumetric-speed">
+          <Link className="enlace-guia" to="/wiki/max-volumetric-speed">
             Qué significa el caudal
-          </a>
+          </Link>
         </p>
       )}
 

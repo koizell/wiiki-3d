@@ -1,0 +1,36 @@
+{
+  "fecha": "2026-11-29T17:57:17.049Z",
+  "comando_build": "npm run build",
+  "gzip_nivel": 9,
+  "inicial": {
+    "archivos": [
+      {
+        "archivo": "index-CXbFY9m4.js",
+        "bytes": 1996820,
+        "gzip_bytes": 503666
+      }
+    ],
+    "bytes": 1996820,
+    "gzip_bytes": 503666
+  },
+  "guias": {
+    "archivos": [
+      {
+        "archivo": "GuiaRoute-BpQIzBE5.js",
+        "bytes": 160077,
+        "gzip_bytes": 51516
+      },
+      {
+        "archivo": "WikiIndexRoute-BMBgvlBb.js",
+        "bytes": 3895,
+        "gzip_bytes": 1715
+      }
+    ],
+    "bytes": 163972,
+    "gzip_bytes": 53231
+  },
+  "seguimiento": {
+    "prioridad": "P1",
+    "tarea": "Separar registro ligero de guías del contenido pesado sin perder HTML estático"
+  }
+}

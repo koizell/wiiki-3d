@@ -39,6 +39,7 @@
     "verify:comprobaciones": "node --experimental-strip-types scripts/verify/comprobaciones.mjs",
     "verify:reparacion-stl": "node scripts/verify/reparacion-stl.mjs",
     "verify:ui": "node scripts/verify/ui.mjs",
+    "verify:rediseno-layout": "node scripts/verify/rediseno-layout.mjs",
     "verify:adsense-contenido": "node --experimental-strip-types scripts/verify/adsense-contenido.mjs",
     "verify:adsense-ui": "node scripts/verify/adsense-ui.mjs",
     "verify:seo-guia-selftest": "node scripts/verify/seo-guia-selftest.mjs",

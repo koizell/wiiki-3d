@@ -61,14 +61,22 @@ const MUTACIONES = [
     espera: 'no registradas',
     usaSrc: true,
     muta: ({ src }) => {
-      const ruta = join(src, 'lib/guias.ts');
-      // Se quitan el import **y** la entrada del array: quitar sólo uno deja
-      // el módulo sin cargar y el script revienta por una razón que no es la
-      // que se quiere comprobar.
-      const texto = readFileSync(ruta, 'utf8')
-        .replace(/^import \{ stringing \}.*\n/m, '')
-        .replace(/, stringing/, '');
-      writeFileSync(ruta, texto);
+      const registro = join(src, 'lib/guias.ts');
+      const ligero = join(src, 'content/guias/registro-ligero.ts');
+      // El registro completo y el ligero comparten los slugs. Se quitan de
+      // ambos para que el módulo siga cargando y `revision.mjs` pueda detectar
+      // la guía escrita pero no registrada, en vez de fallar por una referencia
+      // rota o por un slug cuyo módulo ya no existe.
+      writeFileSync(
+        registro,
+        readFileSync(registro, 'utf8')
+          .replace(/^import \{ stringing \}.*\n/m, '')
+          .replace(/^\s+stringing,\n/m, ''),
+      );
+      writeFileSync(
+        ligero,
+        readFileSync(ligero, 'utf8').replace(/^\s+'stringing',\n/m, ''),
+      );
     },
   },
   {

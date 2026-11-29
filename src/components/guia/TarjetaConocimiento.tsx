@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { Conocimiento } from '../../content/guias/tipos';
 import { idConocimiento } from '../../lib/tu-archivo';
@@ -94,9 +95,9 @@ export default function TarjetaConocimiento({
 
       {enlaza && (
         <p className="tarjeta-enlace">
-          <a className="enlace-guia" href={`/wiki/${enlaza.guia}`}>
+          <Link className="enlace-guia" to={`/wiki/${enlaza.guia}`}>
             {enlaza.etiqueta}
-          </a>
+          </Link>
         </p>
       )}
     </motion.article>

@@ -29,7 +29,11 @@ try {
 
   for (const javaScriptEnabled of [false, true]) {
     const modo = javaScriptEnabled ? 'con JS' : 'sin JS';
-    const contexto = await browser.newContext({ javaScriptEnabled, viewport: { width: 375, height: 812 } });
+    const contexto = await browser.newContext({
+      javaScriptEnabled,
+      reducedMotion: 'reduce',
+      viewport: { width: 375, height: 812 },
+    });
     contexto.setDefaultTimeout(TIMEOUT_COMPROBACION);
     contexto.setDefaultNavigationTimeout(TIMEOUT_COMPROBACION);
     try {
@@ -45,6 +49,16 @@ try {
         const guia = GUIAS.find((g) => ruta === `/wiki/${g.slug}/`);
         if (guia) {
           const esperadas = conocimientoVisible(guia, {}).filter((c) => c.cita);
+          // El modo interactivo usa divulgación progresiva: las tarjetas que no
+          // caben en la primera lectura viven en un `<details>` cerrado. Se abre
+          // antes de medir visibilidad; así se comprueban todas las citas sin
+          // confundir una sección plegable con una atribución eliminada u oculta
+          // por CSS. El HTML sin JS ya exporta ese bloque abierto.
+          if (javaScriptEnabled) {
+            await page.locator('.conocimiento-extra').evaluateAll((bloques) => {
+              for (const bloque of bloques) bloque.open = true;
+            });
+          }
           const atribuciones = await page.locator('.tarjeta-cita cite').evaluateAll((items) => items.map((el) => ({
             texto: el.textContent.trim(),
             visible: el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
@@ -56,7 +70,10 @@ try {
             assert.equal(atribuciones.length, esperadas.length, 'no ocultar citas para eliminar enlaces rotos');
             for (const [i, atribucion] of atribuciones.entries()) {
               assert.equal(atribucion.texto, `${esperadas[i].cita.fuente} · Ver fuentes de la guía`);
-              assert.ok(atribucion.visible, 'la atribución no debe quedar oculta');
+              assert.ok(
+                atribucion.visible,
+                `${ruta} ${modo}: la atribución ${i + 1} no debe quedar oculta`,
+              );
               assert.equal(atribucion.enlaces.length, 1);
               assert.equal(atribucion.enlaces[0].href, '#fuentes', `${ruta}: un nombre de fuente no es una URL`);
               assert.match(atribucion.enlaces[0].texto, /ver fuentes/i);

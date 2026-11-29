@@ -62,6 +62,8 @@ export default function StepperEtapas({
             <a
               className={`guia-paso${esActiva ? ' guia-paso--activo' : ''}`}
               href={`#${etapa.ancla}`}
+              data-etapa={etapa.ancla}
+              aria-label={`${etapa.titulo}: ${etapa.estado}`}
               aria-current={esActiva ? 'step' : undefined}
             >
               <span className="guia-paso-numero" aria-hidden="true">

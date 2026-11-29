@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { Regla } from '../../content/guias/tipos';
 import { useMovimiento } from '../../lib/movimiento';
@@ -94,10 +95,10 @@ export default function ReadoutAccion({
       */}
       {regla.enlaza && (
         <p className="accion-enlace">
-          <a className="enlace-guia" href={`/wiki/${regla.enlaza.guia}`}>
+          <Link className="enlace-guia" to={`/wiki/${regla.enlaza.guia}`}>
             {regla.enlaza.etiqueta}
             <span aria-hidden="true"> →</span>
-          </a>
+          </Link>
         </p>
       )}
     </motion.li>

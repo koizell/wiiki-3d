@@ -177,7 +177,7 @@
             document.head.appendChild(etiqueta);
           }
           window.gtag('js', new Date());
-          window.gtag('config', GA_ID);
+          window.gtag('config', GA_ID, { send_page_view: false });
         }
 
         window.__cargarGA4 = cargarGA4;

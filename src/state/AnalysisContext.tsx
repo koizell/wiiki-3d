@@ -8,6 +8,7 @@ import type { JevClassification, ProjectMetadata } from '../services/types';
 import { detectFileType, toErrorMessage, type FileType } from '../lib/files';
 import { guardarAnalisis } from '../lib/storage';
 import { materialUnico } from '../lib/materiales';
+import { registrarEvento } from '../lib/analitica';
 import { ErrorLimiteArchivo, leerZip3mfValidado, validarTamanoArchivo } from '../lib/limites-archivo.ts';
 import { ActionsContext, StateContext, type EntradaRestaurable } from './contexts';
 
@@ -66,6 +67,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       validarTamanoArchivo(selected);
     } catch (error) {
       if (!(error instanceof ErrorLimiteArchivo)) throw error;
+      registrarEvento('analysis_error', { file_type: detectedType, error_kind: 'size' });
       // El archivo anterior sigue siendo el válido. Lo que se descarta es
       // cualquier resultado parcial asociado al intento rechazado; no se
       // borran los datos ya válidos del archivo anterior.
@@ -74,6 +76,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    registrarEvento('file_import', { file_type: detectedType });
     setFile(selected);
     setFileType(detectedType);
     // El análisis anterior se descarta: si el nuevo archivo es un STL o no es
@@ -163,6 +166,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
         if (controller.signal.aborted) return;
 
         if (!materialUnico(meta.material)) {
+          registrarEvento('analysis_complete', { file_type: '3mf' });
           setAnalysisStatus('done');
           return;
         }
@@ -171,6 +175,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
         const jevResult = await classifyWithJev(meta);
         if (controller.signal.aborted) return;
         setClassification(jevResult);
+        registrarEvento('analysis_complete', { file_type: '3mf' });
         setAnalysisStatus('done');
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -178,6 +183,10 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
         // archivo que no lleva lo que se le pidió. Se avisa y se sigue.
         setTrayectoria(null);
         setAnalysisError(toErrorMessage(error));
+        registrarEvento('analysis_error', {
+          file_type: '3mf',
+          error_kind: error instanceof ErrorLimiteArchivo ? 'limit' : 'project',
+        });
         setAnalysisStatus(error instanceof ErrorLimiteArchivo ? 'error' : 'unsupported');
       }
     };
@@ -207,6 +216,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
         setMetadata(parsedMetadata);
 
         if (!materialUnico(parsedMetadata.material)) {
+          registrarEvento('analysis_complete', { file_type: 'gcode' });
           setAnalysisStatus('done');
           return;
         }
@@ -215,6 +225,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
         const jevResult = await classifyWithJev(parsedMetadata);
         if (controller.signal.aborted) return;
         setClassification(jevResult);
+        registrarEvento('analysis_complete', { file_type: 'gcode' });
 
         setAnalysisStatus('done');
       } catch (error) {
@@ -222,6 +233,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
         setMetadata(null);
         setTrayectoria(null);
         setAnalysisError(toErrorMessage(error));
+        registrarEvento('analysis_error', { file_type: 'gcode', error_kind: 'parse' });
         setAnalysisStatus('error');
       }
     };

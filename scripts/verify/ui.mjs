@@ -54,7 +54,22 @@ const RUTAS = [
   '/acerca-de',
   '/contacto',
   '/autor',
+  '/metodologia',
+  '/terminos',
 ];
+
+/** Las páginas que comparten la plantilla editorial de confianza. */
+const RUTAS_CONFIANZA = new Set([
+  '/acerca-de',
+  '/contacto',
+  '/privacidad',
+  '/autor',
+  '/metodologia',
+  '/terminos',
+]);
+
+/** Fecha de la pasada editorial real documentada el 2026-11-28. */
+const FECHA_REVISION_CONFIANZA = '2026-11-28';
 
 /** Los tres anchos de la auditoría, con el mismo nombre que usan los otros scripts. */
 const TRAMOS = [
@@ -112,17 +127,245 @@ try {
       await page.goto(`${BASE}${ruta}`);
       await page.locator('h1').first().waitFor();
 
-      const estado = await page.evaluate(() => ({
-        h1: document.querySelectorAll('h1').length,
-        desborda: document.documentElement.scrollWidth > window.innerWidth,
-        main: !!document.querySelector('main'),
-      }));
+      const estado = await page.evaluate(() => {
+        const main = document.querySelector('main');
+        const skip = document.querySelector('.skip-link');
+        const logo = document.querySelector('.top-bar .logo');
+        const navs = [...document.querySelectorAll('nav')];
+        const nombreNav = (nav) => {
+          const etiqueta = (nav.getAttribute('aria-label') || '').trim();
+          if (etiqueta) return etiqueta;
+          const id = (nav.getAttribute('aria-labelledby') || '').trim().split(/\s+/)[0];
+          return id ? (document.getElementById(id)?.textContent || '').trim() : '';
+        };
+        const objetivos = [
+          ...document.querySelectorAll(
+            '.skip-link, .top-bar .logo, .nav-item, .top-nav button, .site-footer a'
+          ),
+        ]
+          .filter((el) => el.getClientRects().length > 0)
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return {
+              etiqueta: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 60),
+              ancho: r.width,
+              alto: r.height,
+            };
+          });
+        return {
+          h1: document.querySelectorAll('h1').length,
+          desborda: document.documentElement.scrollWidth > window.innerWidth,
+          main: !!main,
+          mainId: main?.id ?? null,
+          skipHref: skip?.getAttribute('href') ?? null,
+          logoHref: logo?.closest('a')?.getAttribute('href') ?? null,
+          navsSinNombre: navs.filter((nav) => !nombreNav(nav)).length,
+          objetivosPequenos: objetivos.filter((el) => el.ancho < 44 || el.alto < 44),
+        };
+      });
 
       comprobar(estado.h1 === 1, `${tramo.nombre} · ${ruta}: un solo <h1> (hay ${estado.h1})`);
       comprobar(!estado.desborda, `${tramo.nombre} · ${ruta}: la página no se desplaza en horizontal`);
       comprobar(estado.main, `${tramo.nombre} · ${ruta}: hay <main>`);
+      comprobar(
+        estado.skipHref === `#${estado.mainId}` && !!estado.mainId,
+        `${tramo.nombre} · ${ruta}: el enlace de salto apunta al <main>`
+      );
+      comprobar(
+        estado.logoHref === '/',
+        `${tramo.nombre} · ${ruta}: el logo enlaza a la portada`
+      );
+      comprobar(
+        estado.navsSinNombre === 0,
+        `${tramo.nombre} · ${ruta}: todas las navegaciones tienen nombre (${estado.navsSinNombre} sin nombre)`
+      );
+      comprobar(
+        estado.objetivosPequenos.length === 0,
+        `${tramo.nombre} · ${ruta}: los objetivos del shell miden al menos 44 px (${estado.objetivosPequenos
+          .map((el) => `${el.etiqueta}: ${el.ancho.toFixed(1)}×${el.alto.toFixed(1)}`)
+          .join(', ') || 'todos correctos'})`
+      );
+
+      if (RUTAS_CONFIANZA.has(ruta)) {
+        const confianza = await page.evaluate(() => {
+          const articulo = document.querySelector('.pagina-confianza');
+          const resumen = articulo?.querySelector('.confianza-resumen')?.textContent?.trim() ?? '';
+          const fecha = articulo?.querySelector('time[datetime]');
+          const toc = [...(articulo?.querySelectorAll('.confianza-toc a') ?? [])];
+          const secciones = [...(articulo?.querySelectorAll('.confianza-cuerpo section') ?? [])];
+          const destinos = toc.map((a) => document.getElementById(a.getAttribute('href')?.slice(1)));
+          const reporte = document.querySelector('.contacto-reporte');
+          const correo = reporte?.querySelector('a[href^="mailto:"]');
+          const cajaCorreo = correo?.getBoundingClientRect();
+          return {
+            existe: !!articulo,
+            resumen,
+            fecha: fecha?.getAttribute('datetime') ?? null,
+            fechaTexto: fecha?.textContent?.trim() ?? '',
+            toc: toc.length,
+            secciones: secciones.length,
+            anclasRotas: destinos.filter((destino) => !destino).length,
+            idsEnSecciones: destinos.every((destino) => destino?.matches('.confianza-cuerpo section')),
+            tocPequenos: toc.filter((a) => {
+              const r = a.getBoundingClientRect();
+              return r.width < 44 || r.height < 44;
+            }).length,
+            reporte: reporte
+              ? {
+                  texto: reporte.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+                  href: correo?.getAttribute('href') ?? '',
+                  enfocable: !!correo && correo.tabIndex >= 0,
+                  formulario: !!reporte.querySelector('form'),
+                  ancho: cajaCorreo?.width ?? 0,
+                  alto: cajaCorreo?.height ?? 0,
+                }
+              : null,
+          };
+        });
+        comprobar(
+          confianza.existe && confianza.resumen.length > 20,
+          `${tramo.nombre} · ${ruta}: la plantilla de confianza tiene resumen`
+        );
+        comprobar(
+          confianza.fecha === FECHA_REVISION_CONFIANZA &&
+            confianza.fechaTexto === '28 de noviembre de 2026',
+          `${tramo.nombre} · ${ruta}: la revisión editorial conserva la fecha documentada`
+        );
+        comprobar(
+          confianza.toc === confianza.secciones &&
+            confianza.toc > 0 &&
+            confianza.anclasRotas === 0 &&
+            confianza.idsEnSecciones,
+          `${tramo.nombre} · ${ruta}: el índice enlaza a todas las secciones (${confianza.toc}/${confianza.secciones})`
+        );
+        comprobar(
+          confianza.tocPequenos === 0,
+          `${tramo.nombre} · ${ruta}: los enlaces del índice miden al menos 44 px`
+        );
+
+        await page.locator('.confianza-toc a').first().click();
+        await page.waitForTimeout(100);
+        const activacion = await page.evaluate(() => {
+          const id = location.hash.slice(1);
+          const destino = document.getElementById(id);
+          const caja = destino?.getBoundingClientRect();
+          return {
+            id,
+            esSeccion: !!destino?.matches('.confianza-cuerpo section'),
+            enfocado: !!destino && document.activeElement === destino,
+            visible: !!caja && caja.bottom > 0 && caja.top < innerHeight,
+          };
+        });
+        comprobar(
+          activacion.id.length > 0 && activacion.esSeccion && activacion.enfocado && activacion.visible,
+          `${tramo.nombre} · ${ruta}: activar el índice mueve el foco a la sección visible`
+        );
+
+        if (ruta === '/contacto') {
+          const reporte = confianza.reporte;
+          const correoDecodificado = reporte ? decodeURIComponent(reporte.href) : '';
+          comprobar(
+            !!reporte &&
+              reporte.enfocable &&
+              !reporte.formulario &&
+              reporte.ancho >= 44 &&
+              reporte.alto >= 44,
+            `${tramo.nombre} · /contacto: el reporte ofrece una acción de correo accesible, sin backend`
+          );
+          comprobar(
+            !!reporte &&
+              /URL de la guía/i.test(reporte.texto) &&
+              /Comportamiento esperado/i.test(reporte.texto) &&
+              /Comportamiento observado/i.test(reporte.texto) &&
+              /Material, chapa o máquina/i.test(reporte.texto),
+            `${tramo.nombre} · /contacto: el reporte pide URL, esperado, observado y montaje`
+          );
+          comprobar(
+            correoDecodificado.startsWith('mailto:contacto@wiiki-3d.com') &&
+              /URL de la guía/i.test(correoDecodificado) &&
+              /Comportamiento esperado/i.test(correoDecodificado) &&
+              /Comportamiento observado/i.test(correoDecodificado) &&
+              /Material, chapa o máquina/i.test(correoDecodificado),
+            `${tramo.nombre} · /contacto: el mailto guía el reporte con los campos mínimos`
+          );
+          comprobar(
+            !!reporte && !/\b(?:en|durante|tras)\s+\d+\s*(?:minutos?|horas?|días?)\b/i.test(reporte.texto),
+            `${tramo.nombre} · /contacto: el reporte no promete tiempo de respuesta`
+          );
+        }
+      }
     }
     await page.close();
+  }
+
+  // ── 1a · El HTML exportado también debe poder saltarse sin JavaScript ───────
+  {
+    const contextoSinJs = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 375, height: 667 },
+    });
+    const page = await contextoSinJs.newPage();
+    await page.goto(`${BASE}/contacto/`, { waitUntil: 'domcontentloaded' });
+    await page.locator('h1').waitFor();
+
+    const estatico = await page.evaluate(() => {
+      const skip = document.querySelector('.skip-link-static');
+      const main = document.querySelector('main');
+      return {
+        skipHref: skip?.getAttribute('href') ?? null,
+        mainId: main?.id ?? null,
+        mainTabIndex: main?.tabIndex ?? null,
+        h1: document.querySelectorAll('h1').length,
+      };
+    });
+    comprobar(
+      estatico.skipHref === `#${estatico.mainId}` && !!estatico.mainId,
+      'sin JS · /contacto/: el enlace de salto apunta al <main> exportado'
+    );
+    comprobar(estatico.mainTabIndex === -1, 'sin JS · /contacto/: el <main> puede recibir el foco');
+    comprobar(estatico.h1 === 1, 'sin JS · /contacto/: conserva un único <h1>');
+
+    await page.evaluate(() => document.body.focus());
+    await page.keyboard.press('Tab');
+    const focoEstatico = await page.evaluate(() => {
+      const el = document.activeElement;
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return {
+        cls: el.className || null,
+        href: el.getAttribute('href'),
+        visible:
+          cs.display !== 'none' &&
+          cs.visibility !== 'hidden' &&
+          Number(cs.opacity) > 0 &&
+          r.width > 0 &&
+          r.height > 0,
+        intersecta: r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight,
+        ancho: r.width,
+        alto: r.height,
+      };
+    });
+    comprobar(
+      focoEstatico.cls === 'skip-link-static' && focoEstatico.href === `#${estatico.mainId}`,
+      'sin JS · /contacto/: el primer Tab ofrece el enlace de salto'
+    );
+    comprobar(
+      focoEstatico.visible && focoEstatico.intersecta && focoEstatico.ancho >= 44 && focoEstatico.alto >= 44,
+      'sin JS · /contacto/: el salto enfocado es visible y cabe en el viewport'
+    );
+    const esSaltoEstatico =
+      focoEstatico.cls === 'skip-link-static' && focoEstatico.href === `#${estatico.mainId}`;
+    const destinoEstatico = esSaltoEstatico
+      ? await (async () => {
+          await page.keyboard.press('Enter');
+          return page.evaluate(() => document.activeElement?.id ?? null);
+        })()
+      : null;
+    comprobar(
+      destinoEstatico === estatico.mainId,
+      'sin JS · /contacto/: Enter deja el foco en el contenido principal'
+    );
+    await contextoSinJs.close();
   }
 
   // ── 1b · La portada: lo que se ve, lo que se dice una vez y nada de muro ──

@@ -33,7 +33,7 @@ async function comprobar(nombre, fn) {
 
 const texto = (html) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 function seccion(html, titulo) {
-  const match = html.match(new RegExp(`<section><h2>${titulo}</h2>([\\s\\S]*?)</section>`));
+  const match = html.match(new RegExp(`<section(?: [^>]*)?><h2>${titulo}</h2>([\\s\\S]*?)</section>`));
   assert.ok(match, `Existe la sección ${titulo}`);
   return match[1];
 }

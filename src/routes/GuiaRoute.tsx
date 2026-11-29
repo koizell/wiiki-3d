@@ -11,6 +11,7 @@ import StepperEtapas from '../components/guia/StepperEtapas';
 import TarjetaConocimiento from '../components/guia/TarjetaConocimiento';
 import TarjetaVariable from '../components/guia/TarjetaVariable';
 import { etiquetaCampo } from '../lib/tu-archivo';
+import { registrarEvento } from '../lib/analitica';
 import { actualizarSeo, seoGuia } from '../lib/seo';
 import { fechaLarga } from '../lib/formato';
 import {
@@ -23,53 +24,15 @@ import {
 } from '../lib/guias';
 import { useAnalysis } from '../state/useAnalysis';
 import { useGuiaEstado } from '../state/useGuia';
+import { useInicioGuia, useResultadoGuiaVisto } from '../state/useMedicionGuia';
 import { ContextoMovimiento } from '../state/movimiento-contexto';
 import { useEtapaActiva } from '../state/useEtapaActiva';
 import type { Guia, Regla, Variable } from '../content/guias/tipos';
 import type { ProjectMetadata } from '../services/types';
 
 /**
- * Una guía: las cuatro etapas, en orden.
- *
- * ## Lo que ha cambiado
- *
- * La guía era un documento largo: cuatro etapas apiladas, con las comprobaciones del
- * diferencial como dos tarjetas de texto verde y rojo enfrentadas, las variables
- * como una fila de chips de dos palabras, las tarjetas de conocimiento como un
- * párrafo y un `blockquote`, y las acciones como una lista de seis bloques cada una.
- *
- * Ahora es un **instrumento**:
- *
- * - La **pregunta** del diferencial conserva ambas observaciones visibles en
- *   botones apilados; responder es opcional y no establece un diagnóstico.
- * - Las **opciones** son tarjetas con el detalle que ya estaba escrito en el
- *   contenido, y al marcar se dibuja el trazo azul de la spec §6.
- * - Las **tarjetas de conocimiento** llevan su cifra en grande y su cuerpo en
- *   puntos, no en un párrafo.
- * - Las **acciones** son readouts: la cifra manda, el porqué es una línea y la
- *   fuente va al lado.
- * - Encima, la **cabecera de plano** con el estado y el **recorrido** con los
- *   contadores en vivo.
- *
- * El contenido no ha cambiado: `src/content/guias/` sigue siendo el mismo, con
- * `indicador` y `puntos` añadidos. Lo que ha cambiado es cómo se pinta.
- *
- * ## `exportEstatico`: la misma guía, contada de otra forma
- *
- * Este componente se renderiza dos veces con propósitos distintos: en el navegador,
- * donde hay estado y por tanto hay diagnóstico interactivo, y en
- * `scripts/export-static.mjs`, que genera el HTML que lee quien **no** ejecuta
- * JavaScript —y el primer vistazo de cualquier rastreador—.
- *
- * En la segunda no hay estado que calcular, y sin respuestas la etapa 4 salía vacía:
- * ocho de las nueve guías publicaban «Qué cambiar» con cero acciones. Con esta
- * bandera, la etapa 4 publica el recetario completo con todas las condiciones que lo
- * desbloquea, que es la misma información en la única forma en que se puede contar
- * sin respuestas. Cada regla aparece una sola vez.
- *
- * Y en la segunda **no hay movimiento**: el HTML se genera una vez y se sirve, así
- * que una animación dejaría el texto en su estado inicial —invisible—. Por eso el
- * render va envuelto en `ContextoMovimiento` con `false`.
+ * Guía interactiva de cuatro etapas. En exportación estática se publica el
+ * recetario completo, sin movimiento y con los desplegables abiertos.
  */
 export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?: boolean } = {}) {
   const { slug } = useParams();
@@ -77,14 +40,6 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
   const guia = guiaPorSlug(slug);
   const slugAnterior = useRef<string | undefined>(undefined);
   const { metadata } = useAnalysis();
-
-  /*
-   * Las respuestas viven en el contexto de la guía y no en el de análisis, por dos
-   * razones que salen de lo que es esta vista: no son datos del archivo —se pueden
-   * cambiar sin tocar el G-code— y no tienen sentido fuera de esta guía. Lo que sí
-   * sale del contexto de análisis es `precontestar`, que es el puente: lo que el
-   * análisis sabe se escribe como si la persona lo hubiera dicho.
-   */
   const {
     elegidas,
     alternar: alternarVariable,
@@ -95,33 +50,8 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
   } = useGuiaEstado();
 
   /*
-   * El cambio de guía con el mismo componente montado.
-   *
-   * Sin esto, entrar en `/wiki/warping-pla`, declarar variables y luego saltar a
-   * `/wiki/separaciones-entre-capas` —que es justo lo que hace el `siNo` del
-   * diferencial— dejaría las respuestas de la guía anterior en la pantalla: las
-   * variables que no existen en la nueva guía se ignoran, pero las que comparten
-   * nombre se quedan marcadas con el valor de otro material.
-   */
-  /*
-   * Precontestar lo que el G-code ya sabe, y sólo una vez por guía.
-   *
-   * La dependencia es `slug` y no `metadata` a propósito: si quien sube un archivo
-   * mientras está en la guía viera aparecer de golpe una variable marcada que él
-   * no marcó, no sabría si el sistema se ha equivocado o si lo ha contestado él.
-   * El material precontestado pertenece a la carga con la que se entró; cambiar de
-   * archivo es una acción del panel, no de la guía, y quien quiera que la guía lo
-   * vuelva a leer tiene el botón «Empezar de cero».
-   *
-   * Y por eso el efecto **borra** antes de precontestar, en vez de acumular: al
-   * saltar a otra guía —que es justo lo que hace el `siNo` del diferencial— las
-   * respuestas de la anterior se van con ella. De lo contrario, las variables que
-   * comparten nombre entre las dos guías se quedarían marcadas con el valor del
-   * otro material, y eso es peor que no tener nada.
-   *
-   * En la exportación estática el efecto no llega a correr —`renderToStaticMarkup`
-   * no ejecuta efectos—, así que el HTML sale siempre sin diagnosticar. Es lo que
-   * se quiere, y no depende de esta bandera.
+   * Limpia al cambiar de guía y precontesta una vez con los metadatos de entrada.
+   * `metadata` no es dependencia para no reescribir decisiones del usuario.
    */
   useEffect(() => {
     if (slugAnterior.current !== slug) {
@@ -133,6 +63,7 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, guia]);
 
+  useInicioGuia(guia, exportEstatico);
   useEffect(() => {
     actualizarSeo(
       guia
@@ -146,21 +77,27 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
           }
     );
   }, [guia, slug]);
-
-  // La guía puede llegar después del hash por lazy loading. Esperar al montaje,
-  // no dejar el destino sólo en la URL y a dos pantallas de distancia.
+  // La guía puede llegar después del hash por lazy loading. Antes de desplazar,
+  // abre sólo los desplegables que contienen el destino para que no quede oculto.
   useEffect(() => {
     if (!hash || !guia) return;
-    const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }));
+    const frame = requestAnimationFrame(() => {
+      const destino = document.getElementById(hash.slice(1));
+      if (!destino) return;
+      let detalles = destino.closest('details');
+      while (detalles) {
+        detalles.open = true;
+        detalles = detalles.parentElement?.closest('details') ?? null;
+      }
+      destino.scrollIntoView({ block: 'start' });
+    });
     return () => cancelAnimationFrame(frame);
   }, [hash, guia]);
-
   const reglas = useMemo(() => (guia ? reglasQueSalen(guia, elegidas) : []), [guia, elegidas]);
   const tarjetas = useMemo(
     () => (guia ? conocimientoVisible(guia, elegidas) : []),
     [guia, elegidas]
   );
-
   /**
    * En qué etapa se está leyendo.
    *
@@ -179,7 +116,6 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
    * en todas las guías**, así que el hook puede llamarse sin mirar la guía.
    */
   const etapaActiva = useEtapaActiva(['diagnostico', 'montaje', 'conocimiento', 'recomendacion']);
-
   if (!guia) {
     return (
       <div className="guia guia--vacia">
@@ -199,28 +135,8 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
   const contestadas = guia.variables.filter((v) => elegidas[v.id] !== undefined).length;
 
   const contenido = (
-    <div className="guia" key={guia.slug}>
+    <div className="guia guia--rediseno" key={guia.slug}>
       <Cabecera guia={guia} />
-
-      {/*
-        La ilustración de la guía, si la tiene.
-
-        Va después de la cabecera y antes del recorrido, para que la
-        navegación siga siendo lo primero que se ve y la imagen sea lo que
-        introduce el problema, no lo que lo interrumpe. Es un bloque propio —
-        no una tarjeta— porque su trabajo es el de una portada: reconocer lo
-        que se ve en la pieza propia.
-      */}
-      {guia.ilustracion && (
-        <figure className="guia-ilustracion">
-          <img
-            src={guia.ilustracion.src}
-            alt={guia.ilustracion.alt}
-            loading="lazy"
-            decoding="async"
-          />
-        </figure>
-      )}
 
       {/*
         El recorrido con los contadores.
@@ -239,27 +155,51 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
         activa={etapaActiva}
       />
 
-      <TuArchivo guia={guia} />
-
       <EtapaDiferencial
         guia={guia}
         diferencial={diferencial}
         onResponder={alternarDiferencial}
       />
 
+      <details className="guia-contexto guia-contexto--despues">
+        <summary>Entender el problema</summary>
+        {guia.resumenExtra && <p className="guia-contexto-extra">{guia.resumenExtra}</p>}
+        <p className="guia-entrada">{guia.entrada}</p>
+        {guia.ilustracion && (
+          <figure className="guia-ilustracion guia-ilustracion--opcional">
+            <img
+              src={guia.ilustracion.src}
+              alt={guia.ilustracion.alt}
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        )}
+      </details>
+
+      <TuArchivo guia={guia} />
+
       <EtapaVariables
         guia={guia}
         elegidas={elegidas}
         alternar={alternarVariable}
         reglas={reglas}
+        exportEstatico={exportEstatico}
       />
 
-      <EtapaConocimiento guia={guia} tarjetas={tarjetas} elegidas={elegidas} alternar={alternarVariable} />
+      <EtapaConocimiento
+        guia={guia}
+        tarjetas={tarjetas}
+        elegidas={elegidas}
+        alternar={alternarVariable}
+        exportEstatico={exportEstatico}
+      />
 
       <EtapaRecomendacion
         reglas={reglas}
         metadata={metadata}
         guia={exportEstatico ? guia : null}
+        guiaSlug={guia.slug}
       />
 
       <FueraDeAlcance guia={guia} />
@@ -302,7 +242,15 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
         <ol className="guia-fuentes-lista">
           {guia.fuentes.map((f) => (
             <li key={f.url}>
-              <a href={f.url} target="_blank" rel="noopener noreferrer">
+              <a
+                href={f.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => registrarEvento('source_link_click', {
+                  guide_slug: guia.slug,
+                  source_host: new URL(f.url).hostname,
+                })}
+              >
                 <strong>{f.quien}</strong>
                 <span>{f.que}</span>
               </a>
@@ -324,26 +272,14 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
 }
 
 /**
- * La cabecera de la guía: el plano de arriba y el dibujo.
- *
- * Lo de arriba es la **cabecera de plano** de la spec §7.2 —`01 · INICIO` con el
- * estado a la derecha— que hasta ahora sólo la portada tenía. En la guía dice
- * `04 · WIKI 3D / <SLUG>` y el estado es si hay un archivo con el que comparar.
+ * Cabecera compacta: breadcrumb, síntoma, resumen, estado y un solo dibujo.
+ * El slug se queda en la URL; la página muestra lenguaje de lectura.
  */
 function Cabecera({ guia }: { guia: Guia }) {
   const { metadata } = useAnalysis();
 
   return (
     <header className="guia-cabecera">
-      <div className="guia-plano">
-        <span className="guia-plano-ruta">04 · Wiki 3D / {guia.slug}</span>
-        <span
-          className={`guia-plano-estado${metadata ? ' guia-plano-estado--con-datos' : ''}`}
-        >
-          {metadata ? `Con ${metadata.material ?? 'archivo'}` : 'Sin archivo'}
-        </span>
-      </div>
-
       <div className="guia-cabecera-cuerpo">
         <div className="guia-cabecera-texto">
           <p className="guia-cabecera-migas">
@@ -351,33 +287,12 @@ function Cabecera({ guia }: { guia: Guia }) {
           </p>
           <h1>{guia.sintoma}</h1>
           <p className="guia-cabecera-resumen">{guia.resumen}</p>
-          {/*
-            El contexto —el parrafo de entrada y la segunda mitad del resumen— sigue
-            en un desplegable.
-
-            Es lo que hace falta para entender por que ocurre, y es largo: leerlo
-            antes de saber si el problema es el tuyo es leer de mas. Quien quiere
-            entender, lo abre; quien quiere actuar, no lo necesita.
-
-            Y la segunda mitad del resumen —que antes estaba en la cabecera, con
-            178 caracteres y 124 px de alto— tambien es contexto: cabe en el mismo
-            sitio. Lo que se ve de un vistazo es la primera frase, que es la que
-            dice de que va la guia.
-          */}
-          <details className="guia-contexto">
-            <summary>Entender el problema antes de empezar</summary>
-            {guia.resumenExtra && <p className="guia-contexto-extra">{guia.resumenExtra}</p>}
-            <p className="guia-entrada">{guia.entrada}</p>
-          </details>
 
           <p className="guia-cabecera-meta">
             <span className="insignia">{guia.minutos} min</span>
-            {guia.campos && guia.campos.length > 0 && (
-              <span className="insignia insignia--acento">
-                Explica {guia.campos.length} {guia.campos.length === 1 ? 'campo' : 'campos'} del
-                panel
-              </span>
-            )}
+            <span className="insignia insignia--acento">
+              {metadata ? 'Con los datos de tu archivo' : 'Guía personalizable'}
+            </span>
           </p>
           <p className="guia-autor">
             <span>wiiki-3d</span>
@@ -464,12 +379,38 @@ function EtapaVariables({
   elegidas,
   alternar,
   reglas,
+  exportEstatico,
 }: {
   guia: Guia;
   elegidas: Record<string, string>;
   alternar: (variable: string, opcion: string) => void;
   reglas: Regla[];
+  exportEstatico: boolean;
 }) {
+  const variables = variablesEnOrden(guia);
+  const necesarias = variables.filter((variable) => variable.necesaria);
+  const principales = necesarias.length > 0 ? necesarias : variables.slice(0, 1);
+  const idsPrincipales = new Set(principales.map((variable) => variable.id));
+  const opcionales = variables.filter((variable) => !idsPrincipales.has(variable.id));
+  const opcionalesConValor = opcionales.some((variable) => elegidas[variable.id] !== undefined);
+  const pintarVariable = (variable: Variable) => (
+    <TarjetaVariable
+      key={variable.id}
+      variable={variable}
+      elegida={elegidas[variable.id]}
+      onAlternar={(opcion) => {
+        alternar(variable.id, opcion);
+        if (!exportEstatico) {
+          registrarEvento('guide_variable_answer', {
+            guide_slug: guia.slug,
+            variable_id: variable.id,
+            option_id: opcion,
+          });
+        }
+      }}
+    />
+  );
+
   return (
     <section className="etapa etapa--variables" id="montaje">
       <h2 className="etapa-titulo">
@@ -485,19 +426,28 @@ function EtapaVariables({
         <DiagnosticoGuia guia={guia} />
       </div>
 
-      <div className="variables">
-        {variablesEnOrden(guia).map((variable: Variable) => (
-          <TarjetaVariable
-            key={variable.id}
-            variable={variable}
-            elegida={elegidas[variable.id]}
-            onAlternar={(opcion) => alternar(variable.id, opcion)}
-          />
-        ))}
+      <div className="variables variables--principales">
+        {principales.map(pintarVariable)}
       </div>
 
+      {opcionales.length > 0 && (
+        <details
+          className="variables-opcionales"
+          open={exportEstatico || opcionalesConValor}
+        >
+          <summary>Ajustes opcionales ({opcionales.length})</summary>
+          <div className="variables variables--opcionales">
+            {opcionales.map(pintarVariable)}
+          </div>
+        </details>
+      )}
+
       <p className="guia-atajo">
-        <a className="enlace-guia" href="#recomendacion">
+        <a
+          className="enlace-guia"
+          href="#recomendacion"
+          onClick={() => registrarEvento('guide_next_step', { guide_slug: guia.slug, step: 'actions' })}
+        >
           Ir a las acciones
           <span aria-hidden="true"> ↓</span>
         </a>
@@ -522,12 +472,32 @@ function EtapaConocimiento({
   tarjetas,
   elegidas,
   alternar,
+  exportEstatico,
 }: {
   guia: Guia;
   tarjetas: Guia['conocimiento'];
   elegidas: Record<string, string>;
   alternar: (variable: string, opcion: string) => void;
+  exportEstatico: boolean;
 }) {
+  const [primera, ...resto] = tarjetas;
+  const pintarTarjeta = (tarjeta: Guia['conocimiento'][number]) => (
+    <TarjetaConocimiento
+      key={tarjeta.id}
+      tarjeta={tarjeta}
+      enlaza={
+        tarjeta.enlaza
+          ? { guia: tarjeta.enlaza.guia, etiqueta: tarjeta.enlaza.etiqueta }
+          : undefined
+      }
+      extra={
+        guia.slug === 'torre-temperatura' && tarjeta.id === 'puenteado' ? (
+          <EsquemaTorreTemperatura />
+        ) : undefined
+      }
+    />
+  );
+
   return (
     <section className="etapa etapa--conocimiento" id="conocimiento">
       <h2 className="etapa-titulo">
@@ -545,24 +515,19 @@ function EtapaConocimiento({
           recomendación de abajo ya es completa para tu caso.
         </p>
       ) : (
-        <div className="tarjetas">
-          {tarjetas.map((t) => (
-            <TarjetaConocimiento
-              key={t.id}
-              tarjeta={t}
-              enlaza={
-                t.enlaza
-                  ? { guia: t.enlaza.guia, etiqueta: t.enlaza.etiqueta }
-                  : undefined
-              }
-              extra={
-                guia.slug === 'torre-temperatura' && t.id === 'puenteado' ? (
-                  <EsquemaTorreTemperatura />
-                ) : undefined
-              }
-            />
-          ))}
-        </div>
+        <>
+          <div className="tarjetas tarjetas--principales">
+            {pintarTarjeta(primera)}
+          </div>
+          {resto.length > 0 && (
+            <details className="conocimiento-extra" open={exportEstatico}>
+              <summary>Ver {resto.length} explicaciones más</summary>
+              <div className="tarjetas tarjetas--extra">
+                {resto.map(pintarTarjeta)}
+              </div>
+            </details>
+          )}
+        </>
       )}
 
       {Object.keys(elegidas).length > 0 && (
@@ -594,24 +559,34 @@ function EtapaRecomendacion({
   reglas,
   metadata,
   guia,
+  guiaSlug,
 }: {
   reglas: Guia['reglas'];
   metadata: ProjectMetadata | null;
   guia: Guia | null;
+  guiaSlug: string;
 }) {
+  const resultado = useRef<HTMLElement>(null);
+  useResultadoGuiaVisto(resultado, guiaSlug, reglas.length, guia === null);
+
   if (guia) return <Recetario guia={guia} />;
 
   return (
-    <section className="etapa etapa--recomendacion" id="recomendacion">
+    <section ref={resultado} className="etapa etapa--recomendacion" id="recomendacion">
       <h2 className="etapa-titulo">
         <span className="etapa-num">4</span> Qué cambiar
       </h2>
 
       {reglas.length === 0 ? (
-        <p className="etapa-vacia">
-          Con lo declarado hasta ahora no sale ninguna acción. Marca el material y la
-          chapa y la lista se llena: casi todas las acciones dependen de esas dos.
-        </p>
+        <div className="etapa-vacia">
+          <p>
+            Con lo declarado hasta ahora no sale ninguna acción. Casi todas dependen
+            del material y de la chapa.
+          </p>
+          <a className="boton boton--ruta" href="#montaje">
+            Elegir material y chapa
+          </a>
+        </div>
       ) : (
         <>
           {/*

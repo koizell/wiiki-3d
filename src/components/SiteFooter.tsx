@@ -1,62 +1,114 @@
-import { Link } from 'react-router-dom';
+import { Link, type LinkProps } from 'react-router-dom';
 
 /**
- * El pie de página: las tres páginas que la revisión de contenido de Google exige
- * tener presentes en el sitio.
+ * El pie de página: herramientas, publicación y privacidad.
  *
- * ## Por qué vive **fuera** de `.app-container`, y no como una cuarta fila
- *
- * Porque medido. `.app-container` es un grid, y a partir de 1200px sus filas de
- * contenido son `1fr` con una altura de contenedor fija: el shell mide
- * exactamente la ventana y no hay scroll de documento. Añadir el pie como cuarta
- * fila quita su alto a `.canvas-area`, al visor y al panel.
- *
- * Midiendo las dos formas sobre la pantalla de referencia:
- *
- *   - Como cuarta fila: a 1280×800 el visor baja de 667 a 597 píxeles.
- *   - Como hermano del shell, con `min-height: 100dvh`: no se mueve ni el shell,
- *     ni la barra, ni el lienzo, ni el visor, ni el panel. En ninguno de los cinco
- *     anchos probados.
- *
- * La única diferencia de la segunda forma es que el documento pasa a medir unos
- * 70 píxeles más, y por tanto a hacer scroll a 1280×800. En los otros cuatro anchos
- * ya lo hacía. Es el mismo trato que ya reciben las demás columnas del shell.
- *
- * Y está fuera a propósito de la wiki: una página legal que sólo se encuentra
- * desde un módulo concreto es una página que un revisor puede no llegar a ver.
+ * Vive fuera de `.app-container` porque el shell puede medir exactamente la
+ * ventana. El padding móvil de App.css reserva el espacio de la barra inferior.
+ * Los enlaces tienen 44 px de alto para que la información legal sea alcanzable
+ * también con teclado y pantalla táctil.
  */
+
+const estiloEnlace = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minWidth: 44,
+  minHeight: 44,
+  padding: '0.35rem 0.1rem',
+  color: 'var(--text-secondary)',
+  textDecoration: 'none',
+};
+
+function EnlacePie({ children, style, ...props }: LinkProps) {
+  return (
+    <Link {...props} style={{ ...estiloEnlace, ...style }}>
+      {children}
+    </Link>
+  );
+}
+
+const HERRAMIENTAS = [
+  { texto: 'Inicio', a: '/' },
+  { texto: 'Taller', a: '/taller' },
+  { texto: 'Wiki 3D', a: '/wiki' },
+  { texto: 'Máquinas', a: '/maquinas' },
+  { texto: 'Historial', a: '/historial', recargar: true },
+  { texto: 'Proyectos', a: '/proyectos', recargar: true },
+];
+
+const PUBLICACION = [
+  { texto: 'Acerca de', a: '/acerca-de' },
+  { texto: 'Autor', a: '/autor' },
+  { texto: 'Método', a: '/metodologia' },
+  { texto: 'Contacto', a: '/contacto' },
+];
+
+const PRIVACIDAD = [
+  { texto: 'Privacidad', a: '/privacidad' },
+  { texto: 'Términos', a: '/terminos' },
+];
+
 export default function SiteFooter() {
-  // El año sale del reloj y no de una constante: un año escrito a mano se queda
-  // viejo solo, y nadie se acuerda de tocarlo.
   const anio = new Date().getFullYear();
 
   return (
     <footer className="site-footer">
-      <nav aria-label="Información del sitio">
-        <ul>
-          <li>
-            <Link to="/acerca-de">Acerca de</Link>
-          </li>
-          <li>
-            <Link to="/contacto">Contacto</Link>
-          </li>
-          <li>
-            <Link to="/privacidad">Privacidad</Link>
-          </li>
-          <li>
-            <Link to="/autor">Autor</Link>
-          </li>
-          <li>
-            <Link to="/metodologia">Método</Link>
-          </li>
-          <li>
-            <Link to="/terminos">Términos</Link>
-          </li>
-          <li>
-            <Link to="/maquinas">Máquinas</Link>
-          </li>
-        </ul>
-      </nav>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '1.5rem 2.5rem',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div style={{ flex: '1 1 14rem' }}>
+          <EnlacePie
+            to="/"
+            aria-label="wiiki-3d, ir al inicio"
+            style={{ ...estiloEnlace, color: 'var(--text-primary)', fontWeight: 700 }}
+          >
+            wiiki-3d
+          </EnlacePie>
+          <p style={{ marginTop: '0.35rem', lineHeight: 1.6 }}>
+            Guías de impresión 3D con fuentes y límites declarados.
+          </p>
+        </div>
+
+        <nav aria-label="Herramientas del sitio" style={{ flex: '1 1 10rem' }}>
+          <h2 style={{ fontSize: 'var(--h3)', marginBottom: '0.25rem' }}>Herramientas</h2>
+          <ul>
+            {HERRAMIENTAS.map((enlace) => (
+              <li key={enlace.a}>
+                <EnlacePie to={enlace.a} reloadDocument={enlace.recargar}>
+                  {enlace.texto}
+                </EnlacePie>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <nav aria-label="Publicación y contacto" style={{ flex: '1 1 10rem' }}>
+          <h2 style={{ fontSize: 'var(--h3)', marginBottom: '0.25rem' }}>Publicación</h2>
+          <ul>
+            {PUBLICACION.map((enlace) => (
+              <li key={enlace.a}>
+                <EnlacePie to={enlace.a}>{enlace.texto}</EnlacePie>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <nav aria-label="Privacidad y consentimiento" style={{ flex: '1 1 10rem' }}>
+          <h2 style={{ fontSize: 'var(--h3)', marginBottom: '0.25rem' }}>Privacidad</h2>
+          <ul>
+            {PRIVACIDAD.map((enlace) => (
+              <li key={enlace.a}>
+                <EnlacePie to={enlace.a}>{enlace.texto}</EnlacePie>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
       <p className="site-footer-nota">wiiki-3d · {anio}</p>
     </footer>
   );

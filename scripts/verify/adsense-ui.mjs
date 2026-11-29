@@ -30,7 +30,7 @@ function fila(html, etiqueta) {
   return texto(match[1]);
 }
 function seccion(html, titulo) {
-  const match = html.match(new RegExp(`<section><h2>${titulo}</h2>([\\s\\S]*?)</section>`));
+  const match = html.match(new RegExp(`<section(?: [^>]*)?><h2>${titulo}</h2>([\\s\\S]*?)</section>`));
   assert.ok(match, `Existe la sección ${titulo}`);
   return match[1];
 }

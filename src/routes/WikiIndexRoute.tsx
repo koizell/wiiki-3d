@@ -6,6 +6,19 @@ import { GUIAS } from '../lib/guias';
 import { useAnalysis } from '../state/useAnalysis';
 import type { Guia } from '../content/guias/tipos';
 import { textoMaterial } from '../lib/materiales';
+import { registrarEvento } from '../lib/analitica';
+
+function buscarGuias(consulta: string): Guia[] {
+  const limpio = consulta.trim().toLowerCase();
+  if (!limpio) return GUIAS;
+  const palabras = limpio.split(/\s+/).filter(Boolean);
+  return GUIAS.filter((g) => {
+    const heno = [g.sintoma, g.titulo, g.resumen, g.resumenExtra ?? '', g.diferencial.contra, ...g.campos ?? [], ...g.vocabulario ?? []]
+      .join(' ')
+      .toLowerCase();
+    return palabras.every((p) => heno.includes(p));
+  });
+}
 
 // Agrupación de navegación, no diagnóstico ni orden de frecuencia.
 const GRUPOS = [
@@ -44,23 +57,14 @@ export default function WikiIndexRoute() {
   const { metadata } = useAnalysis();
   const [params, setParams] = useSearchParams();
   const consulta = params.get('q') ?? '';
-  const resultados = useMemo(() => {
-    const limpio = consulta.trim().toLowerCase();
-    if (!limpio) return GUIAS;
-    const palabras = limpio.split(/\s+/).filter(Boolean);
-    return GUIAS.filter((g) => {
-      const heno = [g.sintoma, g.titulo, g.resumen, g.resumenExtra ?? '', g.diferencial.contra, ...g.campos ?? []]
-        .join(' ')
-        .toLowerCase();
-      return palabras.every((p) => heno.includes(p));
-    });
-  }, [consulta]);
+  const resultados = useMemo(() => buscarGuias(consulta), [consulta]);
 
   const cambiar = (valor: string) => {
     const siguiente = new URLSearchParams(params);
     if (valor) siguiente.set('q', valor);
     else siguiente.delete('q');
     setParams(siguiente, { replace: true });
+    registrarEvento('wiki_search', { results_count: buscarGuias(valor).length });
   };
 
   return (
@@ -156,7 +160,11 @@ export default function WikiIndexRoute() {
  */
 function TarjetaSintoma({ guia }: { guia: Guia }) {
   return (
-    <Link className="sintoma" to={`/wiki/${guia.slug}`}>
+    <Link
+      className="sintoma"
+      to={`/wiki/${guia.slug}`}
+      onClick={() => registrarEvento('guide_next_step', { guide_slug: guia.slug, step: 'guide' })}
+    >
       <div className="sintoma-dibujo">
         <DibujoSintoma dibujo={guia.dibujo} grande />
       </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { maquinaPorSlug } from '../content/maquinas/catalogo';
+import { registrarEvento } from '../lib/analitica';
 import type { Maquina } from '../content/maquinas/tipos';
 
 /**
@@ -113,6 +114,9 @@ export function useMaquinaSeleccionada(): MaquinaSeleccionada {
     setSlugEstado(nuevo);
     guardarSlug(nuevo);
     avisarCambio(nuevo);
+    if (nuevo && maquinaPorSlug(nuevo)) {
+      registrarEvento('machine_selected', { machine_slug: nuevo });
+    }
   }, []);
 
   const maquina = slug ? maquinaPorSlug(slug) : null;

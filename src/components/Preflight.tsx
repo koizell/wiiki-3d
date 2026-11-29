@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import type { ProjectMetadata } from '../services/types';
 import type { Trayectoria } from '../services/GcodeTrayectoria';
 import { MAQUINAS } from '../content/maquinas/catalogo';
@@ -57,9 +58,9 @@ export default function Preflight({ metadata, trayectoria }: { metadata: Project
               <span className="preflight-nivel">{a.nivel}</span>
               <span className="preflight-texto">{a.texto}</span>
               {a.guia && (
-                <a className="preflight-enlace" href={`/wiki/${a.guia}`}>
+                <Link className="preflight-enlace" to={`/wiki/${a.guia}`}>
                   Ver la guía →
-                </a>
+                </Link>
               )}
             </li>
           ))}

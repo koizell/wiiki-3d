@@ -57,12 +57,78 @@ async function main() {
         href: el.getAttribute('href'),
         onClick: el.getAttribute('onclick'),
       })),
+      shell: (() => {
+        const main = document.querySelector('main');
+        const skip = document.querySelector('.skip-link');
+        const logo = document.querySelector('.top-bar .logo');
+        const nombreNav = (nav) => {
+          const etiqueta = (nav.getAttribute('aria-label') || '').trim();
+          if (etiqueta) return etiqueta;
+          const id = (nav.getAttribute('aria-labelledby') || '').trim().split(/\s+/)[0];
+          return id ? (document.getElementById(id)?.textContent || '').trim() : '';
+        };
+        const objetivos = [
+          ...document.querySelectorAll(
+            '.skip-link, .top-bar .logo, .nav-item, .top-nav button, .site-footer a'
+          ),
+        ]
+          .filter((el) => el.getClientRects().length > 0)
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return {
+              etiqueta: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 60),
+              ancho: r.width,
+              alto: r.height,
+            };
+          });
+        return {
+          mainId: main?.id ?? null,
+          skipHref: skip?.getAttribute('href') ?? null,
+          logoHref: logo?.closest('a')?.getAttribute('href') ?? null,
+          navsSinNombre: [...document.querySelectorAll('nav')].filter((nav) => !nombreNav(nav)).length,
+          objetivosPequenos: objetivos.filter((el) => el.ancho < 44 || el.alto < 44),
+        };
+      })(),
     };
   }, FOCUSABLE);
 
+  // El primer Tab debe ofrecer el salto; Enter debe dejar el foco en el contenido.
+  await page.evaluate(() => document.body.focus());
+  await page.keyboard.press('Tab');
+  const primerFoco = await page.evaluate(() => {
+    const el = document.activeElement;
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    return {
+      tag: el.tagName,
+      cls: el.className || null,
+      id: el.id || null,
+      href: el.getAttribute('href'),
+      outlineWidth: cs.outlineWidth,
+      outlineStyle: cs.outlineStyle,
+      ancho: r.width,
+      alto: r.height,
+      visible:
+        cs.display !== 'none' &&
+        cs.visibility !== 'hidden' &&
+        Number(cs.opacity) > 0 &&
+        r.width > 0 &&
+        r.height > 0,
+      intersecta: r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight,
+    };
+  });
+  await page.keyboard.press('Enter');
+  const focoTrasSalto = await page.evaluate(() => document.activeElement?.id ?? null);
+
+  // Una carga nueva restaura el punto de partida del recorrido secuencial.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('#file-upload').waitFor({ state: 'attached' });
+
   // Recorrer con Tab desde el principio y ver dónde cae el foco.
   const tabOrder = [];
-  await page.evaluate(() => document.body.focus());
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab');
     const at = await page.evaluate(() => {
@@ -87,7 +153,9 @@ async function main() {
   await page.waitForTimeout(1200);
 
   const tabOrderConArchivo = [];
-  await page.evaluate(() => document.body.focus());
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab');
     const at = await page.evaluate(() => {
@@ -146,6 +214,14 @@ async function main() {
   const botones = report.focusables.filter((el) => el.tag === 'BUTTON');
   console.log(`  <button> de subida:       ${botones.length ? botones.map((b) => `"${b.text}"`).join(', ') : 'NINGUNO'}`);
 
+  console.log('\n=== Salto al contenido ===');
+  console.log(`  primer foco: ${primerFoco.tag}#${primerFoco.id ?? ''} -> ${primerFoco.href ?? ''}`);
+  console.log(`  tras Enter: ${focoTrasSalto || '(sin destino)'}`);
+  console.log(
+    `  outline: ${primerFoco.outlineWidth}/${primerFoco.outlineStyle}; ` +
+      `visible=${primerFoco.visible}; intersecta=${primerFoco.intersecta}`
+  );
+
   console.log('\n=== Orden de tabulación: estado vacío ===');
   for (const [i, el] of tabOrder.entries()) console.log(`  ${i + 1}. ${fmt(el)}`);
 
@@ -187,6 +263,46 @@ async function main() {
     console.log((ok ? '\nOK    ' : '\nFALLA ') + name + (detail ? '  -> ' + detail : ''));
     if (!ok) failures.push(name);
   };
+
+  check(
+    'el primer Tab ofrece el enlace de salto al contenido',
+    primerFoco.cls === 'skip-link' && primerFoco.href === `#${report.shell.mainId}`,
+    `${primerFoco.cls || primerFoco.tag} -> ${primerFoco.href || '(sin href)'}`
+  );
+  check(
+    'Enter en el salto deja el foco en el contenido principal',
+    focoTrasSalto === report.shell.mainId && !!report.shell.mainId,
+    `foco tras Enter: ${focoTrasSalto || '(ninguno)'}`
+  );
+  check(
+    'el enlace de salto tiene foco visible y está dentro del viewport',
+    primerFoco.outlineStyle !== 'none' &&
+      parseFloat(primerFoco.outlineWidth) > 0 &&
+      primerFoco.visible &&
+      primerFoco.intersecta &&
+      primerFoco.ancho >= 44 &&
+      primerFoco.alto >= 44,
+    `${primerFoco.outlineWidth}/${primerFoco.outlineStyle}; ` +
+      `${primerFoco.ancho.toFixed(1)}×${primerFoco.alto.toFixed(1)}; ` +
+      `visible=${primerFoco.visible}; intersecta=${primerFoco.intersecta}`
+  );
+  check(
+    'el logo enlaza a la portada',
+    report.shell.logoHref === '/',
+    report.shell.logoHref || '(sin enlace)'
+  );
+  check(
+    'todas las navegaciones tienen nombre accesible',
+    report.shell.navsSinNombre === 0,
+    `${report.shell.navsSinNombre} sin nombre`
+  );
+  check(
+    'los objetivos del shell miden al menos 44 px',
+    report.shell.objetivosPequenos.length === 0,
+    report.shell.objetivosPequenos
+      .map((el) => `${el.etiqueta}: ${el.ancho.toFixed(1)}×${el.alto.toFixed(1)}`)
+      .join(', ') || 'todos correctos'
+  );
 
   const hayBotonSubida = botones.length > 0;
   check('el input de fichero se activa desde un <button> alcanzable',

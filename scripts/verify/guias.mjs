@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GUIAS, guiaPorSlug, compararValor, conocimientoVisible, reglasQueSalen, seCumple, variablesEnOrden, precontestar } from '../../src/lib/guias.ts';
+import { GUIAS, guiaPorSlug, compararValor, conocimientoVisible, reglasQueSalen, seCumple, variablesEnOrden, precontestar, slugsGuias } from '../../src/lib/guias.ts';
+import { sanitizarParametros } from '../../src/lib/analitica.ts';
 import { AUTOR } from '../../src/content/guias/autor.ts';
 import {
   anclasDeCampos,
@@ -14,6 +15,12 @@ import {
 } from '../../src/lib/tu-archivo.ts';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+let registroLigero = null;
+try {
+  registroLigero = await import('../../src/content/guias/registro-ligero.ts');
+} catch {
+  registroLigero = null;
+}
 
 /*
  * El módulo de indicadores se carga aparte y a propósito falla suave.
@@ -101,6 +108,31 @@ comprobar('guiaPorSlug devuelve la guía y null en lo que no existe', () => {
   assert.equal(guiaPorSlug(GUIAS[0].slug)?.slug, GUIAS[0].slug);
   assert.equal(guiaPorSlug('no-existe'), null);
   assert.equal(guiaPorSlug(undefined), null);
+});
+
+comprobar('el registro ligero de slugs coincide con el registro de contenido', () => {
+  assert.ok(registroLigero, 'falta src/content/guias/registro-ligero.ts');
+  assert.deepEqual(registroLigero.SLUGS_GUIAS, GUIAS.map((guia) => guia.slug));
+  assert.deepEqual(slugsGuias(), [...registroLigero.SLUGS_GUIAS]);
+});
+
+comprobar('la medición conserva todos los IDs controlados de variables y opciones', () => {
+  for (const guia of GUIAS) {
+    for (const variable of guia.variables) {
+      for (const opcion of variable.opciones) {
+        const parametros = {
+          guide_slug: guia.slug,
+          variable_id: variable.id,
+          option_id: opcion.id,
+        };
+        assert.deepEqual(
+          sanitizarParametros('guide_variable_answer', parametros),
+          parametros,
+          `${guia.slug}: ${variable.id}/${opcion.id}`,
+        );
+      }
+    }
+  }
 });
 
 console.log('\n=== Las condiciones ===\n');
@@ -753,6 +785,14 @@ comprobar('la chapa cambia la cifra de cama: es la razón de existir de la guía
 });
 
 console.log('\n=== El puente con el analizador ===\n');
+
+comprobar('flow-rate indexa Pressure Advance y Linear Advance como vocabulario', () => {
+  assert.deepEqual(
+    guiaPorSlug('flow-rate')?.vocabulario,
+    ['pressure advance', 'linear advance'],
+    'el buscador debe encontrar flow-rate con los nombres de ambos firmwares',
+  );
+});
 
 comprobar('sin archivo no precontesta nada', () => {
   assert.deepEqual(precontestar(warping, null), {});
