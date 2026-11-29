@@ -43,6 +43,14 @@ Tiempo real*.
   `page_view` manual por ruta y ningún `page_location` con query. No declarar la
   garantía de producción hasta conservar esa evidencia.
 
+### Regresiones que ejecuta el despliegue
+
+| Comando | Qué comprueba | Límite de evidencia |
+|---|---|---|
+| `node scripts/verify/eventos-analitica.mjs` | Page views manuales, eventos mínimos y parámetros sin datos sensibles con `gtag` interceptado y red externa abortada. | No carga GA4 real ni demuestra Enhanced Measurement o unicidad en producción. |
+| `node scripts/verify/rendimiento-inicial.mjs` | Bytes y gzip del bundle inicial y de los chunks de guía contra la baseline versionada. | Una delta de bundle no es una medición de Core Web Vitals; la evidencia de campo sigue **PENDIENTE**. |
+| `npm run verify:rediseno-layout` | Portada y guía en los viewports y cortes del rediseño, incluido el HTML sin JavaScript. | No verifica consentimiento, cuenta ni entrega de anuncios. |
+
 ## Paso 2 · Search Console ✅
 
 Hecho, con una particularidad que conviene no tocar:

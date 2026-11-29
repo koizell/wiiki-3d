@@ -19,6 +19,8 @@
  * 5. Que la identidad de AdSense (`ads.txt` y meta) y los defaults de Consent
  *    Mode v2 se conserven, y que ninguna página exportada cargue la etiqueta
  *    externa retirada temporalmente.
+ * 6. Que la documentación no convierta planes históricos en requisitos vigentes
+ *    ni vuelva a exigir la etiqueta externa retirada.
  *
  * **Cómo se comprueba que comprueba.** Un script que nunca ha fallado no está
  * comprobado. Cada comprobación de este fichero se ha roto a propósito una
@@ -38,6 +40,8 @@ import { REDIRECCIONES_LEGACY } from '../redirecciones-legacy.mjs';
 const raiz = new URL('../../', import.meta.url).pathname;
 const dist = resolve(process.env.DIST_DIR ?? join(raiz, 'dist'));
 const src = resolve(process.env.SRC_DIR ?? join(raiz, 'src'));
+const docs = resolve(process.env.DOCS_DIR ?? join(raiz, 'docs'));
+const verifyReadme = resolve(process.env.VERIFY_README ?? join(raiz, 'scripts/verify/README.md'));
 
 let pruebas = 0;
 const fallos = [];
@@ -366,6 +370,43 @@ comprobar('la portada y las guías enlazan a la política de privacidad', () => 
     const html = readFileSync(htmlPorRuta.get(ruta), 'utf8');
     assert.ok(html.includes('href="/privacidad"'), `la página ${ruta} no enlaza a la política de privacidad`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// 6 · La documentación no reactiva planes ni etiquetas retirados.
+// ---------------------------------------------------------------------------
+
+/**
+ * Las dos colecciones históricas conservan las metas editoriales de noviembre
+ * para que no se pierda su procedencia. Fuera de ellas, una cuota de artículos
+ * o palabras sería una afirmación vigente y esta puerta debe ponerse roja.
+ */
+const inventario = JSON.parse(readFileSync(join(docs, 'adsense-paginas.json'), 'utf8'));
+const clavesHistoricas = new Set(['fase_3_articulos_historica', 'checklist_pre_adsense_historico']);
+const inventarioVigente = Object.fromEntries(
+  Object.entries(inventario).filter(([clave]) => !clavesHistoricas.has(clave)),
+);
+
+comprobar('el inventario no exige cuotas de artículos o palabras como requisito vigente', () => {
+  assert.doesNotMatch(
+    JSON.stringify(inventarioVigente),
+    /(?:\b12\s*[-–—]\s*15\b|\b800\s*\+?\s*palabras\b|\bpalabras_(?:min|objetivo)\b)/i,
+    'docs/adsense-paginas.json vuelve a presentar una cuota de artículos o palabras como requisito vigente; debe quedar en una colección histórica',
+  );
+});
+
+const readmeVerificacion = readFileSync(verifyReadme, 'utf8');
+comprobar('la documentación de verificación no exige la etiqueta externa retirada', () => {
+  assert.doesNotMatch(
+    readmeVerificacion,
+    /\bla etiqueta presente\b|\bla etiqueta externa (?:debe|tiene que) estar presente\b/i,
+    'scripts/verify/README.md afirma que la etiqueta debe estar presente; el build actual la mantiene retirada',
+  );
+  assert.match(
+    readmeVerificacion,
+    /etiqueta externa de AdSense[^\n]*retirada/i,
+    'scripts/verify/README.md debe documentar que la etiqueta externa de AdSense está retirada',
+  );
 });
 
 console.log(`REVISIÓN: ${pruebas - fallos.length}/${pruebas} comprobaciones aprobadas.`);
