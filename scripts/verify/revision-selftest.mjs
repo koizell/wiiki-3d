@@ -21,13 +21,15 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const raiz = new URL('../../', import.meta.url).pathname;
 const distReal = join(raiz, 'dist');
 const srcReal = join(raiz, 'src');
+const docsReal = join(raiz, 'docs');
+const readmeReal = join(raiz, 'scripts/verify/README.md');
 const script = join(raiz, 'scripts/verify/revision.mjs');
 
 /**
@@ -61,14 +63,22 @@ const MUTACIONES = [
     espera: 'no registradas',
     usaSrc: true,
     muta: ({ src }) => {
-      const ruta = join(src, 'lib/guias.ts');
-      // Se quitan el import **y** la entrada del array: quitar sólo uno deja
-      // el módulo sin cargar y el script revienta por una razón que no es la
-      // que se quiere comprobar.
-      const texto = readFileSync(ruta, 'utf8')
-        .replace(/^import \{ stringing \}.*\n/m, '')
-        .replace(/, stringing/, '');
-      writeFileSync(ruta, texto);
+      const registro = join(src, 'lib/guias.ts');
+      const ligero = join(src, 'content/guias/registro-ligero.ts');
+      // El registro completo y el ligero comparten los slugs. Se quitan de
+      // ambos para que el módulo siga cargando y `revision.mjs` pueda detectar
+      // la guía escrita pero no registrada, en vez de fallar por una referencia
+      // rota o por un slug cuyo módulo ya no existe.
+      writeFileSync(
+        registro,
+        readFileSync(registro, 'utf8')
+          .replace(/^import \{ stringing \}.*\n/m, '')
+          .replace(/^\s+stringing,\n/m, ''),
+      );
+      writeFileSync(
+        ligero,
+        readFileSync(ligero, 'utf8').replace(/^\s+'stringing',\n/m, ''),
+      );
     },
   },
   {
@@ -202,13 +212,60 @@ const MUTACIONES = [
       writeFileSync(ruta, readFileSync(ruta, 'utf8').replace(/href="\/privacidad"/g, 'href="/otra-cosa"'));
     },
   },
+  {
+    nombre: 'el inventario vuelve a exigir una cuota editorial vigente',
+    espera: 'cuota de artículos o palabras como requisito vigente',
+    usaDocs: true,
+    muta: ({ docs }) => {
+      const ruta = join(docs, 'adsense-paginas.json');
+      const inventario = JSON.parse(readFileSync(ruta, 'utf8'));
+      writeFileSync(ruta, `${JSON.stringify({
+        ...inventario,
+        checklist_pre_adsense: [
+          ...(inventario.checklist_pre_adsense_historico ?? []),
+          'Al menos 12-15 artículos de 800+ palabras con utilidad real',
+        ],
+      }, null, 2)}\n`);
+    },
+  },
+  {
+    nombre: 'la documentación vuelve a exigir la etiqueta externa retirada',
+    espera: 'afirma que la etiqueta debe estar presente',
+    usaDocs: true,
+    muta: ({ verifyReadme }) => {
+      const original = readFileSync(verifyReadme, 'utf8');
+      const cambiado = original.replace(
+        'la etiqueta externa de AdSense retirada',
+        'la etiqueta presente',
+      );
+      assert.notEqual(cambiado, original, 'la copia de README no contiene la frase vigente que esta mutación debe romper');
+      writeFileSync(verifyReadme, cambiado);
+    },
+  },
 ];
 
 let pruebas = 0;
+
+/** Primero, sin romper nada: una regresión documental real debe dar rojo aquí. */
+{
+  const temporal = mkdtempSync(join(tmpdir(), 'revision-selftest-'));
+  try {
+    const distCopia = join(temporal, 'dist');
+    cpSync(distReal, distCopia, { recursive: true });
+    execFileSync(process.execPath, ['--experimental-strip-types', script], { env: { ...process.env, DIST_DIR: distCopia }, encoding: 'utf8' });
+    pruebas++;
+    console.log('OK sin romper nada, el script pasa');
+  } finally {
+    rmSync(temporal, { recursive: true, force: true });
+  }
+}
+
 for (const mutacion of MUTACIONES) {
   const temporal = mkdtempSync(join(tmpdir(), 'revision-selftest-'));
   try {
     const distCopia = join(temporal, 'dist');
+    const docsCopia = join(temporal, 'docs');
+    const readmeCopia = join(temporal, 'scripts/verify/README.md');
     cpSync(distReal, distCopia, { recursive: true });
     const entorno = { DIST_DIR: distCopia };
 
@@ -216,10 +273,16 @@ for (const mutacion of MUTACIONES) {
       const srcCopia = join(temporal, 'src');
       cpSync(srcReal, srcCopia, { recursive: true });
       entorno.SRC_DIR = srcCopia;
-      mutacion.muta({ dist: distCopia, src: srcCopia });
-    } else {
-      mutacion.muta({ dist: distCopia });
     }
+    if (mutacion.usaDocs) {
+      mkdirSync(docsCopia, { recursive: true });
+      mkdirSync(join(temporal, 'scripts/verify'), { recursive: true });
+      cpSync(join(docsReal, 'adsense-paginas.json'), join(docsCopia, 'adsense-paginas.json'));
+      cpSync(readmeReal, readmeCopia);
+      entorno.DOCS_DIR = docsCopia;
+      entorno.VERIFY_README = readmeCopia;
+    }
+    mutacion.muta({ dist: distCopia, src: join(temporal, 'src'), docs: docsCopia, verifyReadme: readmeCopia });
 
     let salida = '';
     let codigo = 0;
@@ -242,18 +305,4 @@ for (const mutacion of MUTACIONES) {
   }
 }
 
-/** La última prueba: sin romper nada, el script tiene que pasar. */
-{
-  const temporal = mkdtempSync(join(tmpdir(), 'revision-selftest-'));
-  try {
-    const distCopia = join(temporal, 'dist');
-    cpSync(distReal, distCopia, { recursive: true });
-    execFileSync(process.execPath, ['--experimental-strip-types', script], { env: { ...process.env, DIST_DIR: distCopia }, encoding: 'utf8' });
-    pruebas++;
-    console.log('OK sin romper nada, el script pasa');
-  } finally {
-    rmSync(temporal, { recursive: true, force: true });
-  }
-}
-
-console.log(`AUTOCOMPROBACIÓN: ${pruebas}/${pruebas} mutaciones detectadas.`);
+console.log(`AUTOCOMPROBACIÓN: ${pruebas}/${pruebas} pruebas aprobadas (${MUTACIONES.length} mutaciones + baseline).`);

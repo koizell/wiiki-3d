@@ -448,6 +448,13 @@ export interface Guia {
   /** El campo del panel que esta guía explica, si alguno. */
   campos?: string[];
   /**
+   * Vocabulario alternativo con el que se busca esta guía en el índice.
+   *
+   * No son campos del análisis ni datos del G-code: son nombres técnicos que el
+   * lector puede usar aunque el título de la guía hable de otra cosa.
+   */
+  vocabulario?: string[];
+  /**
    * Del `ProjectMetadata` que esta guía lee, si la lectura puede precontestar
    * una variable por sí sola.
    *

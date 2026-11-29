@@ -1,6 +1,8 @@
 {
   "sitio": "wiiki-3d.com",
   "idioma": "es",
+  "alcance": "Inventario histórico de planificación; no es una lista de requisitos vigentes ni evidencia de cumplimiento.",
+  "runbooks_canonicos": ["docs/mapa-anuncios.md", "docs/medicion-setup.md"],
   "fase_1_arquitectura": {
     "menu_principal": [
       { "etiqueta": "Inicio", "ruta": "/", "descripcion": "Portada con analizador y contenido estático" },
@@ -45,22 +47,22 @@
       "secciones": ["Qué puedes esperar", "Qué no encontrarás", "Comprobaciones pre-publicación", "Error real corregido", "Cómo se corrige hoy", "Límites de la herramienta"]
     }
   },
-  "fase_3_articulos": [
-    { "id": 1, "titulo": "Cómo interpretar el G-code de tu impresora 3D: más allá del tiempo de impresión", "slug": "como-interpretar-gcode", "palabras_min": 800, "resumen": "Explica qué comandos importan (M104, M109, M140, M190, G1, G28, M84), dónde están los metadatos en el preámbulo y por qué el tiempo estimado no es fiable por sí solo. Enlace de vuelta al analizador de wiiki-3d." },
-    { "id": 2, "titulo": "Los 5 errores de G-code que arruinan tus primeras capas (y cómo evitarlos)", "slug": "errores-gcode-primera-capa", "palabras_min": 800, "resumen": "Temperatura de cama incorrecta, altura de primera capa errónea, velocidad excesiva, retracción en primera capa y ausencia de skirt/brim. Cómo detectarlos en el archivo." },
-    { "id": 3, "titulo": "Análisis de temperaturas: por qué los datos de Bambu Lab y Prusa difieren para el PETG", "slug": "temperaturas-bambu-prusa-petg", "palabras_min": 800, "resumen": "Compara las tablas oficiales de Bambu y Prusa para PETG, explica las tres razones de la diferencia (máquina, formulación, medición) y cómo elegir la temperatura correcta." },
-    { "id": 4, "titulo": "Qué hacer cuando tu slicer genera un G-code con 'Z-Wobble'", "slug": "z-wobble-gcode", "palabras_min": 800, "resumen": "Identifica el patrón de Z-wobble en el G-code (variaciones periódicas en Z), sus causas mecánicas y de software, y cómo corregirlo sin cambiar de impresora." },
-    { "id": 5, "titulo": "Probamos el analizador de wiiki-3d con 50 archivos: esto es lo que aprendimos sobre los tiempos estimados", "slug": "analisis-50-archivos-tiempos", "palabras_min": 800, "resumen": "Estudio propio con 50 G-code de distintos slicers: comparación entre tiempo estimado y tiempo real, desviaciones por tipo de pieza y conclusiones." },
-    { "id": 6, "titulo": "G-code para PLA: temperaturas, velocidades y retracción recomendadas", "slug": "gcode-pla-parametros", "palabras_min": 800, "resumen": "Guía de referencia con los parámetros típicos de PLA en G-code: rangos de temperatura, velocidad, retracción y ventilador, con fuentes de fabricantes." },
-    { "id": 7, "titulo": "Cómo leer el preámbulo de un G-code: los metadatos que tu slicer esconde", "slug": "preámbulo-gcode-metadatos", "palabras_min": 800, "resumen": "Desglose campo por campo del bloque de comentarios inicial en PrusaSlicer, Bambu Studio, Cura y OrcaSlicer." },
-    { "id": 8, "titulo": "Retracción en G-code: cómo detectar y corregir el stringing", "slug": "retraccion-gcode-stringing", "palabras_min": 800, "resumen": "Comandos G10/G11, parámetros de retracción y cómo verificar en el archivo si la retracción está activada y bien configurada." },
-    { "id": 9, "titulo": "Comparativa de slicers: qué G-code genera cada uno para la misma pieza", "slug": "comparativa-slicers-gcode", "palabras_min": 800, "resumen": "Diferencias en el G-code generado por PrusaSlicer, Bambu Studio, Cura y OrcaSlicer para una misma pieza, y qué implica para el resultado." },
-    { "id": 10, "titulo": "Soportes en G-code: cómo verificar que se generarán correctamente", "slug": "soportes-gcode-verificacion", "palabras_min": 800, "resumen": "Cómo detectar en el G-code si hay soportes, qué comandos los delatan y cómo evaluar su densidad y patrón." },
-    { "id": 11, "titulo": "Altura de capa variable: cuándo usarla y cómo se ve en el G-code", "slug": "altura-capa-variable-gcode", "palabras_min": 800, "resumen": "Adaptive layer height: qué es, cuándo mejora la calidad, y cómo se refleja en los comandos Z del G-code." },
-    { "id": 12, "titulo": "Velocidad de impresión en G-code: F, aceleración y jerk", "slug": "velocidad-gcode-aceleracion", "palabras_min": 800, "resumen": "Cómo se expresan la velocidad (F), la aceleración (M204) y el jerk en el G-code, y por qué el tiempo real difiere del estimado." },
-    { "id": 13, "titulo": "G-code para PETG: parámetros clave y errores frecuentes", "slug": "gcode-petg-parametros", "palabras_min": 800, "resumen": "Temperaturas, velocidad, retracción y ventilador para PETG en G-code, con las diferencias entre máquinas abiertas y cerradas." },
-    { "id": 14, "titulo": "Cómo detectar un G-code corrupto o incompleto antes de imprimir", "slug": "gcode-corrupto-incompleto", "palabras_min": 800, "resumen": "Señales de que un archivo G-code está truncado o corrupto: final sin M84, líneas incompletas, checksums erróneos." },
-    { "id": 15, "titulo": "Del modelo 3D al G-code: qué cambia en cada paso del slicer", "slug": "modelo-3d-a-gcode", "palabras_min": 800, "resumen": "Pipeline de slicing: malla, perfiles, generación de trayectorias, post-procesado y exportación. Qué decide el slicer y qué puedes controlar." }
+  "fase_3_articulos_historica": [
+    { "id": 1, "titulo": "Cómo interpretar el G-code de tu impresora 3D: más allá del tiempo de impresión", "slug": "como-interpretar-gcode", "palabras_objetivo_historico": 800, "resumen": "Explica qué comandos importan (M104, M109, M140, M190, G1, G28, M84), dónde están los metadatos en el preámbulo y por qué el tiempo estimado no es fiable por sí solo. Enlace de vuelta al analizador de wiiki-3d." },
+    { "id": 2, "titulo": "Los 5 errores de G-code que arruinan tus primeras capas (y cómo evitarlos)", "slug": "errores-gcode-primera-capa", "palabras_objetivo_historico": 800, "resumen": "Temperatura de cama incorrecta, altura de primera capa errónea, velocidad excesiva, retracción en primera capa y ausencia de skirt/brim. Cómo detectarlos en el archivo." },
+    { "id": 3, "titulo": "Análisis de temperaturas: por qué los datos de Bambu Lab y Prusa difieren para el PETG", "slug": "temperaturas-bambu-prusa-petg", "palabras_objetivo_historico": 800, "resumen": "Compara las tablas oficiales de Bambu y Prusa para PETG, explica las tres razones de la diferencia (máquina, formulación, medición) y cómo elegir la temperatura correcta." },
+    { "id": 4, "titulo": "Qué hacer cuando tu slicer genera un G-code con 'Z-Wobble'", "slug": "z-wobble-gcode", "palabras_objetivo_historico": 800, "resumen": "Identifica el patrón de Z-wobble en el G-code (variaciones periódicas en Z), sus causas mecánicas y de software, y cómo corregirlo sin cambiar de impresora." },
+    { "id": 5, "titulo": "Probamos el analizador de wiiki-3d con 50 archivos: esto es lo que aprendimos sobre los tiempos estimados", "slug": "analisis-50-archivos-tiempos", "palabras_objetivo_historico": 800, "resumen": "Estudio propio con 50 G-code de distintos slicers: comparación entre tiempo estimado y tiempo real, desviaciones por tipo de pieza y conclusiones." },
+    { "id": 6, "titulo": "G-code para PLA: temperaturas, velocidades y retracción recomendadas", "slug": "gcode-pla-parametros", "palabras_objetivo_historico": 800, "resumen": "Guía de referencia con los parámetros típicos de PLA en G-code: rangos de temperatura, velocidad, retracción y ventilador, con fuentes de fabricantes." },
+    { "id": 7, "titulo": "Cómo leer el preámbulo de un G-code: los metadatos que tu slicer esconde", "slug": "preámbulo-gcode-metadatos", "palabras_objetivo_historico": 800, "resumen": "Desglose campo por campo del bloque de comentarios inicial en PrusaSlicer, Bambu Studio, Cura y OrcaSlicer." },
+    { "id": 8, "titulo": "Retracción en G-code: cómo detectar y corregir el stringing", "slug": "retraccion-gcode-stringing", "palabras_objetivo_historico": 800, "resumen": "Comandos G10/G11, parámetros de retracción y cómo verificar en el archivo si la retracción está activada y bien configurada." },
+    { "id": 9, "titulo": "Comparativa de slicers: qué G-code genera cada uno para la misma pieza", "slug": "comparativa-slicers-gcode", "palabras_objetivo_historico": 800, "resumen": "Diferencias en el G-code generado por PrusaSlicer, Bambu Studio, Cura y OrcaSlicer para una misma pieza, y qué implica para el resultado." },
+    { "id": 10, "titulo": "Soportes en G-code: cómo verificar que se generarán correctamente", "slug": "soportes-gcode-verificacion", "palabras_objetivo_historico": 800, "resumen": "Cómo detectar en el G-code si hay soportes, qué comandos los delatan y cómo evaluar su densidad y patrón." },
+    { "id": 11, "titulo": "Altura de capa variable: cuándo usarla y cómo se ve en el G-code", "slug": "altura-capa-variable-gcode", "palabras_objetivo_historico": 800, "resumen": "Adaptive layer height: qué es, cuándo mejora la calidad, y cómo se refleja en los comandos Z del G-code." },
+    { "id": 12, "titulo": "Velocidad de impresión en G-code: F, aceleración y jerk", "slug": "velocidad-gcode-aceleracion", "palabras_objetivo_historico": 800, "resumen": "Cómo se expresan la velocidad (F), la aceleración (M204) y el jerk en el G-code, y por qué el tiempo real difiere del estimado." },
+    { "id": 13, "titulo": "G-code para PETG: parámetros clave y errores frecuentes", "slug": "gcode-petg-parametros", "palabras_objetivo_historico": 800, "resumen": "Temperaturas, velocidad, retracción y ventilador para PETG en G-code, con las diferencias entre máquinas abiertas y cerradas." },
+    { "id": 14, "titulo": "Cómo detectar un G-code corrupto o incompleto antes de imprimir", "slug": "gcode-corrupto-incompleto", "palabras_objetivo_historico": 800, "resumen": "Señales de que un archivo G-code está truncado o corrupto: final sin M84, líneas incompletas, checksums erróneos." },
+    { "id": 15, "titulo": "Del modelo 3D al G-code: qué cambia en cada paso del slicer", "slug": "modelo-3d-a-gcode", "palabras_objetivo_historico": 800, "resumen": "Pipeline de slicing: malla, perfiles, generación de trayectorias, post-procesado y exportación. Qué decide el slicer y qué puedes controlar." }
   ],
   "fase_4_integracion": {
     "menu_principal": "Ya existente con 4 destinos; páginas de confianza enlazadas desde el pie",
@@ -68,7 +70,8 @@
     "bloque_texto_herramienta": "La portada (/) ya incluye Inicio.tsx con contenido estático; /taller/ pendiente de ampliación",
     "sitemap": "Generado automáticamente en build; incluye páginas indexables"
   },
-  "checklist_pre_adsense": [
+  "checklist_pre_adsense_historico": [
+    "Fotografía histórica del plan del 2026-11-28; no acredita el estado actual de CMP, Auto ads, cuenta, GA4 Enhanced Measurement ni CWV.",
     "Sitio desplegado y todas las rutas del sitemap responden 200 con contenido sin JS",
     "robots.txt con directiva Sitemap activa",
     "sitemap.xml con lastmod",
@@ -77,7 +80,7 @@
     "Términos de servicio publicados",
     "Página de autor con bio y credenciales",
     "Página de metodología explicando fuentes y verificación",
-    "Al menos 12-15 artículos de 800+ palabras con utilidad real",
+    "Meta editorial histórica (no requisito de AdSense): 12-15 artículos de 800+ palabras con utilidad real",
     "Imágenes propias (fotos o diagramas) en los artículos",
     "ads.txt en la raíz con pub-ID correcto",
     "Meta google-adsense-account en el head",

@@ -4835,3 +4835,281 @@ body {
   flex-wrap: wrap;
   gap: 0.6rem;
 }
+
+/* =============================================================================
+ * Rediseño de portada y lectura — 2026-11-29
+ * ========================================================================== */
+
+/* La portada explica antes de pedir el archivo y ofrece dos entradas explícitas. */
+.app-container .inicio {
+  gap: 1.5rem;
+  padding: 0.5rem 0 2rem;
+}
+
+.app-container .inicio-hero {
+  max-width: none;
+  margin: 0;
+  text-align: left;
+}
+
+.app-container .inicio-hero h1 {
+  max-width: 17ch;
+  font-size: clamp(2.1rem, 3.4vw, 3.4rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.app-container .inicio-hero p {
+  max-width: 56ch;
+  font-size: var(--texto-lg);
+}
+
+.inicio-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.inicio-cta {
+  min-width: 44px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.inicio-cta:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+
+.inicio-confianza {
+  margin-top: 0.8rem;
+  color: var(--text-secondary);
+  font-size: var(--texto-sm);
+  line-height: 1.6;
+}
+
+.inicio-confianza a {
+  color: var(--accent-text);
+}
+
+.inicio-analizador {
+  scroll-margin-top: 1rem;
+}
+
+.app-container .inicio .upload-zone {
+  margin: 0.75rem 0 0;
+}
+
+.app-container .inicio-visual h2,
+.app-container .inicio-pasos h2,
+.app-container .inicio-referencia h2,
+.app-container .inicio-preguntas h2 {
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  line-height: 1.2;
+}
+
+.app-container .inicio-sintomas-lista {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app-container .inicio-modulos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+
+.app-container .inicio-pasos-lista {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.inicio-pregunta {
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.inicio-pregunta summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-primary);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.inicio-pregunta summary::-webkit-details-marker {
+  display: none;
+}
+
+.inicio-pregunta summary::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--accent-text);
+  font-family: var(--fuente-dato);
+  font-size: 1.1rem;
+}
+
+.inicio-pregunta[open] summary::after {
+  content: '−';
+}
+
+.inicio-pregunta summary:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.inicio-respuesta {
+  max-width: 62ch;
+  margin: 0 0 1rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+@media (min-width: 640px) {
+  .app-container .inicio-sintomas-lista {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .app-container .inicio {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    column-gap: 2rem;
+    align-items: start;
+  }
+
+  .app-container .inicio-accion {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .app-container .inicio-visual {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .app-container .inicio-modulos,
+  .app-container .inicio-pasos,
+  .app-container .inicio-referencia,
+  .app-container .inicio-preguntas {
+    grid-column: 1 / -1;
+  }
+
+  .app-container .inicio-sintomas-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .app-container .inicio-sintomas-lista {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Tableta: la navegación inferior recupera el ancho que antes consumía un rail. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .app-container,
+  .app-container.app-container--sin-lateral {
+    grid-template-areas: 'header' 'main' 'panel';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    height: auto;
+    min-height: 100dvh;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+
+  .app-container .sidebar-left,
+  .app-container.app-container--sin-lateral .sidebar-left {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    width: auto;
+    height: auto;
+    padding: 0.45rem 0.75rem calc(0.45rem + env(safe-area-inset-bottom));
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    border-right: 0;
+  }
+
+  .app-container .sidebar-left ul {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.35rem;
+  }
+
+  .app-container .nav-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    margin: 0;
+    padding: 0.4rem 0.2rem;
+    font-size: 0.75rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .app-container .nav-item[aria-current='page'] {
+    border-top: 3px solid var(--accent);
+    border-left: 0;
+  }
+
+  .site-footer {
+    padding-bottom: calc(1.25rem + 60px + env(safe-area-inset-bottom));
+  }
+}
+
+/* La guía pertenece al documento: el canvas ya no atrapa el scroll. */
+.app-container:has(.guia) {
+  height: auto;
+  min-height: 100dvh;
+}
+
+.app-container:has(.guia) .canvas-area {
+  height: auto;
+  overflow: visible;
+}
+
+@media (max-width: 1023.98px) {
+  .app-container:has(.guia) .sidebar-right {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-container:has(.guia) {
+    grid-template-areas:
+      'nav header header'
+      'nav main panel';
+    grid-template-columns: 220px minmax(0, 1fr) clamp(15rem, 25vw, 20rem);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .app-container:has(.guia) .sidebar-right {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-self: start;
+    /*
+     * La fila del header mide 69px desde 640px. Restarla evita que el carril
+     * empiece debajo de la barra y termine fuera del viewport antes del primer
+     * scroll; al hacerse sticky conserva el mismo alto y su propio scroll.
+     */
+    height: calc(100dvh - 69px);
+    max-height: calc(100dvh - 69px);
+    overflow: hidden;
+  }
+
+  .app-container:has(.guia) .riel {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inicio-cta,
+  .inicio-pregunta summary {
+    transition: none;
+  }
+}

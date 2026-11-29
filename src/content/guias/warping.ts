@@ -410,7 +410,7 @@ export const warping: Guia = {
       accion: 'Corta la corriente de aire alrededor de la impresora',
       cuando: { ventana: 'corriente' },
       porque:
-        'Una ventana abierta, un aire acondicionado o un ventilador de mesa basta para enfriarte un lado más que otro, y esa diferencia es la que genera la tensión.',
+        'Ventana, aire acondicionado o ventilador enfrían un lado y generan tensión. Dos piezas iguales que sólo se diferencian en el aire: la expuesta a corriente levanta esquinas. Bambu no da cifras.',
       fuente: 'Bambu Lab',
     },
     {

@@ -195,6 +195,11 @@ try {
     await p.goto(`${servidor.base}/wiki/warping-pla/`, { waitUntil: 'networkidle' });
     await p.locator('.guia').waitFor({ timeout: 10000 });
 
+    const opcionales = p.locator('.variables-opcionales');
+    if ((await opcionales.count()) > 0 && !(await opcionales.evaluate((el) => el.open))) {
+      await opcionales.locator('summary').click();
+    }
+
     for (const texto of ['PLA', 'Cool Plate', 'Grande y plana', 'Baja o sin cama', 'Sí, cerrada', 'Con corriente de aire cerca']) {
       const opcion = p.getByRole('button', { name: new RegExp(`^${texto}(?:\\s|$)`) });
       assert.equal(await opcion.count(), 1, `la opción "${texto}" no aparece exactamente una vez visible`);
@@ -524,6 +529,99 @@ try {
     });
     assert.equal(errores.length, erroresAntesDelAborto,
       'un aborto externo no debe registrarse como fallo de la aplicación');
+  });
+
+  // ── 14. El viaje a una guía conserva el archivo y su precontestación ───────
+  await probar('el enlace de preflight conserva el documento, el archivo y la precontestación', 1280, 900, async (p, errores) => {
+    const nombreArchivo = 'abs-contexto.gcode';
+    await p.locator('#file-upload').setInputFiles({
+      name: nombreArchivo,
+      mimeType: 'text/plain',
+      buffer: Buffer.from(gcodeAbs),
+    });
+    await p.locator('.panel-body').waitFor({ timeout: 15000 });
+    await p.locator('#preflight-maquina').selectOption('prusa-mk4s');
+
+    const enlace = p.locator('.preflight-aviso a[href="/wiki/enclosure-y-warping"]');
+    await enlace.waitFor({ timeout: 10000 });
+    await p.evaluate(() => {
+      window.__documentoDelViaje = true;
+      window.__archivoDelViaje = document.querySelector('#file-upload').files[0];
+    });
+    await enlace.click();
+    await p.waitForURL(/\/wiki\/enclosure-y-warping/);
+    await p.locator('.guia').waitFor({ timeout: 10000 });
+
+    assert.equal(await p.evaluate(() => window.__documentoDelViaje), true,
+      'el enlace sustituyó el documento en vez de navegar por la SPA');
+    assert.equal(await p.evaluate(() => document.querySelector('#file-upload').files[0] === window.__archivoDelViaje), true,
+      'la navegación perdió el File cargado');
+
+    const archivo = p.locator('.tu-archivo');
+    await archivo.waitFor({ timeout: 10000 });
+    assert((await archivo.innerText()).includes(nombreArchivo), 'la guía dejó de mostrar el nombre del archivo');
+    const material = p.locator('#v-material').getByRole('button', { name: /ABS o ASA/ });
+    assert.equal(await material.getAttribute('aria-pressed'), 'true',
+      'la guía no conservó el material precontestado desde el G-code');
+
+    assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
+  });
+
+  // ── 15. El buscador encuentra el vocabulario técnico y orienta sin resultados ─
+  await probar('el buscador encuentra Pressure/Linear Advance y ofrece siguientes pasos', 1280, 900, async (p, errores) => {
+    for (const termino of ['pressure advance', 'linear advance']) {
+      await p.goto(`${servidor.base}/wiki/?q=${encodeURIComponent(termino)}`, { waitUntil: 'networkidle' });
+      const flowRate = p.locator('.sintoma[href="/wiki/flow-rate"]');
+      await flowRate.waitFor({ timeout: 10000 });
+      assert.equal(await flowRate.count(), 1, `«${termino}» no devuelve una única guía flow-rate`);
+      assert(await flowRate.isVisible(), `la guía flow-rate no es visible para «${termino}»`);
+    }
+
+    await p.goto(`${servidor.base}/wiki/?q=consulta-sin-resultados`, { waitUntil: 'networkidle' });
+    const vacio = p.locator('.wiki-vacio');
+    await vacio.waitFor({ timeout: 10000 });
+    assert.match(await vacio.innerText(), /Prueba con una palabra\s+suelta/,
+      'el estado sin resultados no ofrece un siguiente paso');
+    assert.match(await vacio.innerText(), /«esquinas».*«capas».*«cama»/,
+      'el estado sin resultados no muestra búsquedas sugeridas');
+
+    assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
+  });
+
+  // ── 16. La navegación con archivo mide una página por ruta y sin PII ───────
+  await probar('analítica SPA: una page_view por ruta y ningún dato del archivo', 1280, 900, async (p, errores) => {
+    const canario = 'E2E-PRIVADO-6c31';
+    await p.addInitScript(() => {
+      window.__eventosE2E = [];
+      window.dataLayer = [];
+      window.gtag = function gtag() {
+        const args = Array.from(arguments);
+        window.dataLayer.push(args);
+        if (args[0] === 'event') window.__eventosE2E.push({ nombre: args[1], parametros: args[2] ?? {} });
+      };
+    });
+    await p.reload({ waitUntil: 'networkidle' });
+    await p.locator('#file-upload').setInputFiles({
+      name: `${canario}.gcode`,
+      mimeType: 'text/plain',
+      buffer: Buffer.from(`${gcodeAbs}\n; ${canario}\n`),
+    });
+    await p.locator('.panel-body').waitFor({ timeout: 15000 });
+    await p.locator('#preflight-maquina').selectOption('prusa-mk4s');
+    const enlace = p.locator('.preflight-aviso a[href="/wiki/enclosure-y-warping"]');
+    await enlace.waitFor({ timeout: 10000 });
+    await enlace.click();
+    await p.waitForURL(/\/wiki\/enclosure-y-warping/);
+    await p.locator('.guia').waitFor({ timeout: 10000 });
+
+    const eventos = await p.evaluate(() => window.__eventosE2E);
+    assert.deepEqual(
+      eventos.filter((evento) => evento.nombre === 'page_view').map((evento) => evento.parametros.page_path),
+      ['/', '/wiki/enclosure-y-warping'],
+      'la SPA no debe duplicar ni omitir page_view',
+    );
+    assert.ok(!JSON.stringify(eventos).includes(canario), 'la analítica no puede contener el filename ni el G-code');
+    assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
   });
 } finally {
   await browser.close();

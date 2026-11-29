@@ -4,6 +4,7 @@ import CabeceraRuta from './CabeceraRuta';
 import DibujoSintoma from './DibujoSintoma';
 import { GUIAS, guiaPorSlug } from '../lib/guias';
 import type { Guia } from '../content/guias/tipos';
+import { registrarEvento } from '../lib/analitica';
 
 /**
  * Lo que hay en el inicio además de la zona de subida.
@@ -266,10 +267,32 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
             nombre="Inicio"
             estado={interactivo ? 'Sin archivo' : 'Modo lectura'}
           />
-          <h1>¿Va a salir bien tu impresión?</h1>
+          <h1>¿Qué le pasa a tu impresión?</h1>
           <p>
-            Tu slicer ya escribió dentro del archivo el material, las temperaturas y
-            los gramos. Esta página te dice qué significan.
+            Lee lo que tu slicer ya escribió y convierte un síntoma en acciones con
+            fuentes, sin inventar lo que el archivo no dice.
+          </p>
+          <div className="inicio-ctas" role="group" aria-label="Formas de empezar">
+            {interactivo ? (
+              <button
+                type="button"
+                className="btn-primary inicio-cta"
+                onClick={() => document.getElementById('file-upload')?.click()}
+              >
+                Analizar mi G-code
+              </button>
+            ) : (
+              <a className="btn-primary inicio-cta" href="#inicio-pasos-titulo">
+                Cómo analiza tu archivo
+              </a>
+            )}
+            <Link className="btn-ghost inicio-cta" to="/wiki">
+              Buscar un síntoma
+            </Link>
+          </div>
+          <p className="inicio-confianza">
+            El archivo se abre en tu navegador · Guías con fuentes · Límites declarados ·{' '}
+            <Link to="/metodologia">Cómo revisamos</Link>
           </p>
           {!interactivo ? (
             <p className="inicio-estatico-aviso">
@@ -279,7 +302,9 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
           ) : null}
         </header>
 
-        {children}
+        <div id="inicio-analizador" className="inicio-analizador">
+          {children}
+        </div>
       </div>
 
       {/*
@@ -305,7 +330,11 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
         <ul className="inicio-sintomas-lista">
           {destacadas.map((g) => (
             <li key={g.slug}>
-              <Link className="inicio-sintoma" to={`/wiki/${g.slug}`}>
+              <Link
+                className="inicio-sintoma"
+                to={`/wiki/${g.slug}`}
+                onClick={() => registrarEvento('guide_next_step', { guide_slug: g.slug, step: 'guide' })}
+              >
                 <span className="inicio-sintoma-dibujo">
                   <DibujoSintoma dibujo={g.dibujo} className="dibujo" />
                 </span>
@@ -353,10 +382,51 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
             </span>
           </Link>
         ) : null}
+        <Link className="inicio-modulo" to="/metodologia">
+          <span className="inicio-modulo-titulo">Método</span>
+          <span className="inicio-modulo-detalle">
+            Cómo se comprueba cada afirmación y se corrigen los errores.
+          </span>
+        </Link>
       </nav>
 
+      <section className="inicio-pasos" aria-labelledby="inicio-pasos-titulo">
+        <h2 id="inicio-pasos-titulo"><span className="plano-numero" aria-hidden="true">03 ·</span>Qué hace el analizador</h2>
+        <ol className="inicio-pasos-lista">
+          <li>
+            <h3>Lee el archivo</h3>
+            <p>
+              Abre el G-code en tu navegador y extrae lo que el slicer escribió:
+              material, temperaturas, altura de capa, gramos y tiempo.
+            </p>
+          </li>
+          <li>
+            <h3>Dice qué le falta</h3>
+            <p>
+              Un campo que el slicer no escribió sale como «—» y no como un cero. Un
+              cero es un valor; una ausencia es una pregunta.
+            </p>
+          </li>
+          <li>
+            <h3>Ofrece una orientación</h3>
+            <p>
+              En modo de demostración calcula un índice local orientativo: no es una
+              probabilidad de fallo validada ni verifica si la geometría necesita
+              soportes.
+            </p>
+          </li>
+          <li>
+            <h3>Te lleva a la guía</h3>
+            <p>
+              Cada dato del panel enlaza a la guía que lo explica, y allí lo declaras
+              para que las acciones salgan con tu cifra y no con la del fabricante.
+            </p>
+          </li>
+        </ol>
+      </section>
+
       <section className="inicio-referencia" aria-labelledby="inicio-referencia-titulo">
-        <h2 id="inicio-referencia-titulo"><span className="plano-numero" aria-hidden="true">03 ·</span>Temperaturas por material</h2>
+        <h2 id="inicio-referencia-titulo"><span className="plano-numero" aria-hidden="true">04 ·</span>Temperaturas por material</h2>
         <p className="inicio-referencia-intro">
           Los dos números que más se buscan, por familia de filamento. Son los mismos
           que usan las guías de <Link to="/wiki/temperatura-cama">temperatura de cama</Link> y
@@ -394,51 +464,16 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
         </p>
       </section>
 
-      <section className="inicio-pasos" aria-labelledby="inicio-pasos-titulo">
-        <h2 id="inicio-pasos-titulo"><span className="plano-numero" aria-hidden="true">04 ·</span>Qué hace el analizador</h2>
-        <ol className="inicio-pasos-lista">
-          <li>
-            <h3>Lee el archivo</h3>
-            <p>
-              Abre el G-code en tu navegador y extrae lo que el slicer escribió:
-              material, temperaturas, altura de capa, gramos y tiempo.
-            </p>
-          </li>
-          <li>
-            <h3>Dice qué le falta</h3>
-            <p>
-              Un campo que el slicer no escribió sale como «—» y no como un cero. Un
-              cero es un valor; una ausencia es una pregunta.
-            </p>
-          </li>
-          <li>
-            <h3>Ofrece una orientación</h3>
-            <p>
-              En modo de demostración calcula un índice local orientativo: no es una
-              probabilidad de fallo validada ni verifica si la geometría necesita
-              soportes.
-            </p>
-          </li>
-          <li>
-            <h3>Te lleva a la guía</h3>
-            <p>
-              Cada dato del panel enlaza a la guía que lo explica, y allí lo declaras
-              para que las acciones salgan con tu cifra y no con la del fabricante.
-            </p>
-          </li>
-        </ol>
-      </section>
-
       <section className="inicio-preguntas" aria-labelledby="inicio-preguntas-titulo">
         <h2 id="inicio-preguntas-titulo"><span className="plano-numero" aria-hidden="true">05 ·</span>Preguntas frecuentes</h2>
-        <dl className="inicio-preguntas-lista">
+        <div className="inicio-preguntas-lista">
           {PREGUNTAS.map((p) => (
-            <div className="inicio-pregunta" key={p.pregunta}>
-              <dt>{p.pregunta}</dt>
-              <dd>{p.respuesta}</dd>
-            </div>
+            <details className="inicio-pregunta" key={p.pregunta}>
+              <summary>{p.pregunta}</summary>
+              <div className="inicio-respuesta">{p.respuesta}</div>
+            </details>
           ))}
-        </dl>
+        </div>
       </section>
     </div>
   );

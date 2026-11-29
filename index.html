@@ -177,7 +177,10 @@
             document.head.appendChild(etiqueta);
           }
           window.gtag('js', new Date());
-          window.gtag('config', GA_ID);
+          // Desactiva el page view inicial, no los de Enhanced Measurement por
+          // cambios de historial. La configuración real de GA4 sigue PENDIENTE
+          // de evidencia humana; AnalyticsRoute emite el page view manual.
+          window.gtag('config', GA_ID, { send_page_view: false });
         }
 
         window.__cargarGA4 = cargarGA4;

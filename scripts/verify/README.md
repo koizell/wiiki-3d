@@ -62,6 +62,9 @@ npm run verify:composicion # catálogo, resumen, metadatos y scroll en cinco anc
 npm run verify:maquinas    # el catálogo contra sus propias reglas
 npm run verify:subida     # la subida: arrastre, varios archivos, coste
 npm run verify:ui          # la auditoría de interfaz, repetible
+npm run verify:rediseno-layout # portada y guía: acción temprana, una lectura y cortes
+node scripts/verify/eventos-analitica.mjs # eventos GA4 interceptados; no consulta la cuenta
+node scripts/verify/rendimiento-inicial.mjs # bundle inicial y guías contra baseline; no acredita CWV
 ```
 
 ### Regresiones de UI centrada en tareas
@@ -88,8 +91,14 @@ ambas garantías para evitar medir o cerrar el servidor de otra sesión.
 
 `verify:layout`, `verify:teclado`, `verify:rutas`, `verify:wiki`, `verify:seo`,
 `verify:taller`, `verify:historial`, `verify:guias`, `verify:maquinas`,
-`verify:subida` y `verify:ui` salen con código 1 si alguna comprobación falla, así
-que valen como paso de CI.
+`verify:subida`, `verify:ui` y `verify:rediseno-layout` salen con código 1 si
+alguna comprobación falla, así que valen como paso de CI.
+
+`eventos-analitica.mjs` intercepta `gtag` y aborta peticiones externas: verifica
+el transporte local y sus esquemas, no la configuración real de GA4 ni Enhanced
+Measurement en producción. `rendimiento-inicial.mjs` compara bytes y gzip con la
+baseline versionada; esa diferencia de bundle no demuestra una mejora de Core
+Web Vitals.
 
 ## Qué mide cada script
 
@@ -113,8 +122,8 @@ que valen como paso de CI.
 | `subida-ui.mjs` | La subida por arrastre y por selector: que el arrastre cancele la acción del navegador, que varios archivos se rechacen, y que el G-code llegue al coste. También que se pueda subir desde `/taller` sin salir de la ruta. |
 | `ui.mjs` | La auditoría de interfaz del 14/10/2026, repetible: 11 rutas × 3 anchos con un solo `h1` y sin desbordamiento, las fichas dentro de su tarjeta, los nombres accesibles de las ilustraciones, el contraste calculado de los tokens, `prefers-reduced-motion`, y la mecánica del SVG medida en 7 fracciones del ciclo. |
 | `ux-tareas.mjs` | Las 14 regresiones de tareas, incluido acceso a variables de escritorio y llegada real a anclas tras lazy loading; se puede seleccionar `--grupo=entrada`, `guias` o `herramientas`. |
-| `revision.mjs` | El **blindaje de la revisión de AdSense**, sobre el HTML exportado: ninguna unidad de anuncio ni `<iframe>`, toda guía escrita registrada y con página, el sitemap coincidiendo con lo exportado, la política de privacidad diciendo la verdad del día y con la divulgación literal de cookies de terceros, `ads.txt` y la meta con el mismo pub-ID, la etiqueta presente, y Consent Mode v2 en `denied` declarado **antes** que la etiqueta. No necesita navegador: `DIST_DIR` y `SRC_DIR` apuntan la comprobación a otro sitio. |
-| `revision-selftest.mjs` | La autocomprobación de `revision.mjs`: rompe el sitio **17 veces**, una por comprobación, sobre una copia de `dist/` en `/tmp`, y exige que el script se dé cuenta. Es lo que hace que «16/16 en verde» signifique algo. |
+| `revision.mjs` | El **blindaje de la revisión de AdSense**, sobre el HTML exportado: ninguna unidad de anuncio ni `<iframe>`, toda guía escrita registrada y con página, el sitemap coincidiendo con lo exportado, la política de privacidad diciendo la verdad del día y con la divulgación literal de cookies de terceros, `ads.txt` y la meta con el mismo pub-ID, la etiqueta externa de AdSense retirada, los defaults regionales de Consent Mode v2 y que la documentación no reactive cuotas ni la etiqueta. No necesita navegador: `DIST_DIR`, `SRC_DIR`, `DOCS_DIR` y `VERIFY_README` apuntan la comprobación a otro sitio. |
+| `revision-selftest.mjs` | La autocomprobación de `revision.mjs`: rompe el sitio o la documentación **19 veces**, una por regresión, sobre copias temporales, y exige que el script se dé cuenta. Incluye una pasada baseline sin mutaciones: «20/20 en verde» significa 19 mutaciones detectadas y el build/documentación actuales en verde. |
 | `preview-base.mjs` | El servidor indicado por `BASE_URL` se utiliza y sigue vivo después de `detener()`. |
 
 ## La comprobación de encabezados

@@ -52,6 +52,8 @@ async function main() {
 
   const browser = await chromium.launch();
   const rows = [];
+  const guideRows = [];
+  const GUIDE_WIDTHS = new Set([1023, 1024, 1199, 1200]);
 
   for (const [w, h] of CASES) {
     const context = await browser.newContext({
@@ -87,6 +89,32 @@ async function main() {
     });
     await page.waitForTimeout(1200); // la ruta mock de Jev tarda 600ms
     const gcode = await page.evaluate(probePage);
+
+    if (GUIDE_WIDTHS.has(w)) {
+      const guia = await context.newPage();
+      const erroresGuia = [];
+      guia.on('pageerror', (e) => erroresGuia.push(String(e).slice(0, 80)));
+      guia.on('console', (m) => {
+        if (m.type() === 'error') erroresGuia.push(m.text().slice(0, 80));
+      });
+      await guia.goto(`${BASE}/wiki/warping-pla`, { waitUntil: 'networkidle' });
+      await guia.locator('.guia').waitFor();
+      guideRows.push({
+        w,
+        h,
+        ...(await guia.evaluate(() => {
+          const rail = document.querySelector('.sidebar-right');
+          const riel = document.querySelector('.riel');
+          return {
+            railVisible: !!rail && getComputedStyle(rail).display !== 'none',
+            rielOverflow: riel ? getComputedStyle(riel).overflowY : null,
+            rielClient: riel?.clientHeight ?? 0,
+          };
+        })),
+        errors: erroresGuia.length,
+      });
+      await guia.close();
+    }
 
     rows.push({ w, h, tramo: tramoDe(w), vacio, stl, gcode, errors: errors.length, errorMessages: errors });
     await context.close();
@@ -197,21 +225,38 @@ async function main() {
         : `src/App.css fija el suelo en ${suelo[1]}px y aquí el umbral es ${MIN_VIEWER}px: o suben los dos o bajan los dos`
   );
 
-  check('cabecera compacta y cortes de distribución en 640 / 768 / 1200',
+  check('cabecera compacta y cortes de distribución en 640 / 1024 / 1200',
     /*
      * La cabecera móvil ahora es una fila para dejar visible la subida.
      * Se exige espacio para los controles (>=44 px) y altura compacta (<=69),
      * no conservar los 104 px de la composición antigua de dos filas.
-     * El corte de 640 conserva los 69 px de tableta. El STL usa
-     * `height: clamp(300px, 42vw, 440px)`, por lo que los cortes de 768/1200
-     * se comprueban por el cambio direccional del ancho, no de la altura.
+     * El corte de 640 conserva los 69 px de tableta. El rail se colapsa por
+     * debajo de 1024 px y el panel vuelve a la derecha en 1200; los cambios se
+     * comprueban por el ancho del visor, no por su alto.
      */
     byVp['639x667'].stl.topbar >= 44 && byVp['639x667'].stl.topbar <= 69 &&
     byVp['640x667'].stl.topbar === 69 &&
     byVp['639x667'].stl.topbar !== byVp['640x667'].stl.topbar &&
-    byVp['767x667'].stl.stage.w > byVp['768x667'].stl.stage.w &&
+    byVp['1023x768'].stl.stage.w > byVp['1024x768'].stl.stage.w &&
     byVp['1199x667'].stl.stage.w > byVp['1200x667'].stl.stage.w,
-    `topbar ${byVp['639x667'].stl.topbar}->${byVp['640x667'].stl.topbar} en 640; visor ${byVp['767x667'].stl.stage.w}->${byVp['768x667'].stl.stage.w} en 768; ${byVp['1199x667'].stl.stage.w}->${byVp['1200x667'].stl.stage.w} en 1200`);
+    `topbar ${byVp['639x667'].stl.topbar}->${byVp['640x667'].stl.topbar} en 640; visor ${byVp['1023x768'].stl.stage.w}->${byVp['1024x768'].stl.stage.w} en 1024; ${byVp['1199x667'].stl.stage.w}->${byVp['1200x667'].stl.stage.w} en 1200`);
+
+  const guia1023 = guideRows.find((r) => r.w === 1023);
+  const guia1024 = guideRows.find((r) => r.w === 1024);
+  const guia1199 = guideRows.find((r) => r.w === 1199);
+  const guia1200 = guideRows.find((r) => r.w === 1200);
+  check(
+    'guía: rail colapsado hasta 1023 y visible desde 1024',
+    !!guia1023 && !guia1023.railVisible && !!guia1024 && guia1024.railVisible &&
+      !!guia1199 && guia1199.railVisible && !!guia1200 && guia1200.railVisible,
+    guideRows.map((r) => `${r.w}:${r.railVisible ? 'visible' : 'oculto'}`).join(' · ')
+  );
+  check(
+    'guía: rail desplazable y sin errores en escritorio bajo',
+    !!guia1200 && /auto|scroll/.test(guia1200.rielOverflow ?? '') && guia1200.rielClient > 0 &&
+      guideRows.every((r) => r.errors === 0),
+    guia1200 ? `${guia1200.rielOverflow}; ${guia1200.rielClient}px` : 'sin caso 1200'
+  );
 
   console.log('='.repeat(72));
 

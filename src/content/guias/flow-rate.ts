@@ -870,6 +870,7 @@ export const flowRate: Guia = {
     },
   ],
 
+  vocabulario: ['pressure advance', 'linear advance'],
   campos: [],
   leeDelAnalisis: ['material'],
 

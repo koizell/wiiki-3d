@@ -131,3 +131,21 @@ Esta lista es una puerta de verificación, no una afirmación de cumplimiento.
    publicar.
 4. Publicar y medir (analítica sin cookies primero; GA4 con CMP ya en marcha),
    conservando la evidencia de consentimiento, entrega y no interferencia.
+
+## 8 · Regresiones automáticas de despliegue
+
+El workflow de despliegue ejecuta estas puertas después del build y antes de
+publicar:
+
+- `npm run verify:revision`: mantiene la etiqueta externa retirada, sin unidades
+  ni iframes, y evita que la documentación reactive cuotas o la etiqueta.
+- `npm run verify:rediseno-layout`: conserva la acción temprana, una lectura,
+  los cortes responsivos y el HTML exportado sin JavaScript.
+- `node scripts/verify/eventos-analitica.mjs`: intercepta `gtag` y comprueba el
+  transporte local, los eventos mínimos y la ausencia de datos sensibles.
+- `node scripts/verify/rendimiento-inicial.mjs`: compara el bundle inicial y los
+  chunks de guía con la baseline versionada.
+
+Estas regresiones no acreditan CMP, Auto ads, estado de cuenta, Enhanced
+Measurement en producción ni Core Web Vitals. Esas puertas siguen requiriendo la
+evidencia humana de los runbooks.

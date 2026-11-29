@@ -44,6 +44,11 @@ async function estadoGa4(page) {
       gtag: typeof window.gtag,
       desactivado: window[`ga-disable-${id}`] === true,
       comandos,
+      eventos: capa.filter((entrada) => Array.from(entrada)[0] === 'event').map((entrada) => ({
+        nombre: Array.from(entrada)[1],
+        parametros: Array.from(entrada)[2] ?? {},
+      })),
+      configuracion: capa.find((entrada) => Array.from(entrada)[0] === 'config')?.[2] ?? null,
       js: comandos.filter((comando) => comando === 'js').length,
       config: comandos.filter((comando) => comando === 'config').length,
       consentimiento: comandos.filter((comando) => comando === 'consent').length,
@@ -60,7 +65,13 @@ function exigirPublico(estado, peticiones) {
   assert.equal(estado.desactivado, false, 'GA4 no debe quedar desactivado en una ruta pública');
   assert.equal(estado.js, 1, 'gtag(js) debe ejecutarse una vez');
   assert.equal(estado.config, 1, 'gtag(config) debe ejecutarse una vez');
+  assert.equal(estado.configuracion?.send_page_view, false, 'la config debe desactivar el page view inicial automático');
   assert.equal(estado.consentimiento, 2, 'Consent Mode debe inicializar sus dos regiones una vez');
+  assert.deepEqual(
+    estado.eventos.map((evento) => evento.nombre),
+    ['page_view'],
+    'una ruta pública sin interacción sólo debe emitir una page_view manual',
+  );
 }
 
 function exigirPrivado(estado, peticiones) {
@@ -69,6 +80,7 @@ function exigirPrivado(estado, peticiones) {
   assert.equal(estado.dataLayer, 'undefined', 'una ruta privada no debe crear dataLayer');
   assert.equal(estado.gtag, 'undefined', 'una ruta privada no debe crear gtag');
   assert.equal(estado.config, 0, 'una ruta privada no debe enviar config');
+  assert.deepEqual(estado.eventos, [], 'una ruta privada no debe enviar eventos');
   assert.equal(estado.desactivado, true, 'la ruta privada debe activar ga-disable');
   assert.equal(estado.loader, 'function', 'el puente debe existir incluso en una ruta privada');
 }

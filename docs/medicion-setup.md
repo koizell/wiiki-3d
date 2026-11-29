@@ -4,7 +4,7 @@
 > GA4 y Consent Mode v2 están declarados en `index.html`; la etiqueta externa de
 > AdSense permanece retirada temporalmente. El sitemap se genera solo en cada
 > build. Esto es evidencia de código, no de comportamiento regional o de cuenta.
-> Última revisión: **2026-11-28**.
+> Última revisión: **2026-11-29**.
 
 ## Lo que ya está hecho
 
@@ -12,7 +12,7 @@
 |---|---|
 | Consent Mode v2: los cuatro parámetros | En `index.html`, declarados antes de cualquier etiqueta de Google: `denied` por defecto en EEE, Reino Unido y Suiza; fuera, `analytics_storage` pasa a `granted` y la publicidad sigue `denied`. Efecto real: **PENDIENTE** de captura humana |
 | Etiqueta externa de AdSense (`adsbygoogle.js`) | **RETIRADA** temporalmente de `index.html` y del HTML exportado. La prueba pública del 2026-11-28 observó la descarga del script y una petición publicitaria con respuesta 200 **antes de retirarla**: es evidencia histórica de red, no del build actual, de la CMP, de la cuenta ni de un anuncio visible. Este build no añade bloques ni activa publicidad; la visualización efectiva y Auto ads siguen **PENDIENTES** de verificación humana y de cuenta |
-| Etiqueta de GA4 (`G-6W0LKP3ETS`) | En `index.html`; el código concede analítica fuera de EEE, Reino Unido y Suiza. Comportamiento real: **PENDIENTE** de captura humana |
+| Etiqueta de GA4 (`G-6W0LKP3ETS`) | En `index.html`; el código concede analítica fuera de EEE, Reino Unido y Suiza. Transporte local de los page views manuales verificado; unicidad en producción y Enhanced Measurement: **PENDIENTES** de evidencia humana |
 | `dist/sitemap.xml` con URLs canónicas y `lastmod` | Lo genera `scripts/export-static.mjs` en cada build |
 | `dist/robots.txt` con la línea `Sitemap:` | Ya presente |
 | Verificación de propiedad de AdSense | Meta `google-adsense-account`; **PENDIENTE de verificación en cuenta** y `ads.txt` correcto |
@@ -24,6 +24,32 @@ Hecho. Resumen por si hay que rehacerlo: cuenta y propiedad creadas (categoría
 «Ordenadores y electrónica», zona horaria Madrid), flujo web `wiiki-3d.com`, y el ID
 vive en `index.html` (`const GA_ID = 'G-6W0LKP3ETS'`). Comprobación: *Informes →
 Tiempo real*.
+
+## Page views y Enhanced Measurement
+
+- **Verificado localmente:** `node scripts/verify/eventos-analitica.mjs` instrumenta
+  `window.gtag` y comprueba el transporte manual: una `page_view` por ruta pública,
+  cero en privadas y `page_location` canónico (`origin + pathname`, sin query ni
+  hash). Esta prueba no carga la cuenta real de GA4 ni demuestra su configuración.
+- **Límite conocido:** `send_page_view: false` desactiva el page view inicial
+  automático, pero no los `page_view` que Enhanced Measurement genera por cambios
+  de historial. La transición SPA y el `replaceState` del buscador podrían duplicar
+  medición o enviar consultas si esa opción está activa en la cuenta.
+- **PENDIENTE de evidencia humana:** en GA4 → Administrar → Flujos de datos → flujo
+  web → Medición mejorada, capturar el estado de «Cambios de página según los
+  eventos del historial del navegador». Con autorización del propietario,
+  desactivarlo si se mantiene la estrategia manual. Después, verificar en DebugView
+  y en la pestaña Red una transición SPA y una búsqueda `/wiki/?q=…`: sólo un
+  `page_view` manual por ruta y ningún `page_location` con query. No declarar la
+  garantía de producción hasta conservar esa evidencia.
+
+### Regresiones que ejecuta el despliegue
+
+| Comando | Qué comprueba | Límite de evidencia |
+|---|---|---|
+| `node scripts/verify/eventos-analitica.mjs` | Page views manuales, eventos mínimos y parámetros sin datos sensibles con `gtag` interceptado y red externa abortada. | No carga GA4 real ni demuestra Enhanced Measurement o unicidad en producción. |
+| `node scripts/verify/rendimiento-inicial.mjs` | Bytes y gzip del bundle inicial y de los chunks de guía contra la baseline versionada. | Una delta de bundle no es una medición de Core Web Vitals; la evidencia de campo sigue **PENDIENTE**. |
+| `npm run verify:rediseno-layout` | Portada y guía en los viewports y cortes del rediseño, incluido el HTML sin JavaScript. | No verifica consentimiento, cuenta ni entrega de anuncios. |
 
 ## Paso 2 · Search Console ✅
 

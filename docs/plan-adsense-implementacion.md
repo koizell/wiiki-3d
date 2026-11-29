@@ -4,6 +4,15 @@
 **Rol:** Arquitecto Web Senior y Especialista en Aprobación de AdSense
 **Objetivo:** transformar wiiki-3d.com en un sitio elegible para AdSense, priorizando contenido textual original y sustancial que envuelva la herramienta, más infraestructura legal y de navegación.
 
+> **Documento histórico, revisado el 2026-11-29.** Las fases, listas y casillas
+> que siguen describen el plan original; no son requisitos vigentes ni evidencia
+> del estado actual. Las metas de cantidad de artículos y longitud son
+> editoriales históricas, no mínimos universales de AdSense. Este documento no
+> acredita CMP, exclusiones de Auto ads, estado de cuenta, Enhanced Measurement
+> de GA4 en producción ni Core Web Vitals. Los runbooks canónicos son
+> [`docs/mapa-anuncios.md`](mapa-anuncios.md) y
+> [`docs/medicion-setup.md`](medicion-setup.md).
+
 ## FASE 1: Auditoría y estructura de información
 
 ### Estado actual del repositorio
@@ -45,9 +54,11 @@ Estado: la mayoría ya existen y son sustanciales. Se ha añadido **Términos de
 
 Ver `docs/adsense-paginas.json` para la estructura completa.
 
-## FASE 3: Contenido de autoridad (15 artículos)
+## FASE 3 (histórica): Contenido de autoridad (plan de 15 artículos)
 
-Lista de los 15 artículos propuestos, con título y resumen de 2 líneas. Los 3 primeros tienen borrador completo en `docs/articulos/`.
+Lista histórica de los 15 artículos propuestos, con título y resumen de 2 líneas.
+Era una meta editorial del plan, no un requisito de aprobación. Los 3 primeros
+tuvieron borrador completo en `docs/articulos/`.
 
 1. **Cómo interpretar el G-code de tu impresora 3D: más allá del tiempo de impresión** — Explica qué comandos importan (M104, M109, M140, M190, G1, G28, M84), dónde están los metadatos en el preámbulo y por qué el tiempo estimado no es fiable por sí solo. Enlace de vuelta al analizador.
 2. **Los 5 errores de G-code que arruinan tus primeras capas (y cómo evitarlos)** — Temperatura de cama incorrecta, altura de primera capa errónea, velocidad excesiva, retracción en primera capa y ausencia de skirt/brim. Cómo detectarlos en el archivo.
@@ -81,7 +92,10 @@ Los 3 primeros artículos están redactados en español con título SEO, meta de
 - `/taller/` pendiente de ampliación a página de contenido (~700 palabras).
 - Sitemap generado automáticamente en build; incluye páginas indexables.
 
-## Checklist final pre-solicitud de AdSense
+## Checklist histórico pre-solicitud de AdSense
+
+> Fotografía del plan del 2026-11-28. Una casilla marcada aquí no sustituye la
+> evidencia humana que exigen los runbooks canónicos.
 
 - [x] Sitio desplegado y rutas del sitemap responden 200 con contenido sin JS
 - [x] robots.txt con directiva Sitemap activa
@@ -91,7 +105,7 @@ Los 3 primeros artículos están redactados en español con título SEO, meta de
 - [x] Términos de servicio publicados (`/terminos`)
 - [x] Página de autor con bio y credenciales
 - [x] Página de metodología explicando fuentes y verificación
-- [ ] Al menos 12-15 artículos de 800+ palabras con utilidad real (3 borradores listos)
+- [ ] Meta editorial histórica (no requisito de AdSense): 12-15 artículos de 800+ palabras con utilidad real (3 borradores listos)
 - [ ] Imágenes propias (fotos o diagramas) en los artículos
 - [x] ads.txt en la raíz con pub-ID correcto
 - [x] Meta google-adsense-account en el head
@@ -100,6 +114,20 @@ Los 3 primeros artículos están redactados en español con título SEO, meta de
 - [x] npm run lint, build y verify:* en verde
 - [x] Ninguna página con contenido escaso o 'en construcción'
 - [x] Sin anuncios en /historial, /proyectos ni /404
+
+## Estado vigente de la puerta
+
+- La etiqueta externa de AdSense permanece **RETIRADA**; este build no añade
+  bloques ni activa publicidad.
+- **CMP: PENDIENTE; NO ACREDITADA.** Las exclusiones de Auto ads y la
+  verificación de la cuenta también siguen **PENDIENTES** de evidencia humana.
+- GA4 tiene transporte local manual verificado; la unicidad en producción y
+  Enhanced Measurement siguen **PENDIENTES** de evidencia en la cuenta.
+- La baseline de bundle no acredita Core Web Vitals: la evidencia de campo sigue
+  **PENDIENTE**.
+
+La secuencia y las capturas necesarias para cerrar esas puertas están en
+`docs/mapa-anuncios.md` §6 y `docs/medicion-setup.md`.
 
 ## Notas
 

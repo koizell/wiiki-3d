@@ -120,6 +120,12 @@ try {
           assert.equal(await page.locator('.diferencial-salida').count(), 0);
 
           // Sin contestar el diferencial, las variables y las acciones siguen operables.
+          // Los ajustes opcionales viven en un desplegable nativo; se abre para probar
+          // que el contrato completo sigue disponible, no para saltarse la progresión.
+          const opcionales = page.locator('.variables-opcionales');
+          if ((await opcionales.count()) > 0 && !(await opcionales.evaluate((el) => el.open))) {
+            await opcionales.locator('summary').click();
+          }
           const variables = page.locator('#montaje .variable');
           for (let i = 0; i < await variables.count(); i++) {
             await variables.nth(i).getByRole('button').first().click();

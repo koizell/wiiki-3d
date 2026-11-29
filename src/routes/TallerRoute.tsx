@@ -1,8 +1,9 @@
 import CabeceraRuta from '../components/CabeceraRuta';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAnalysis, useAnalysisActions } from '../state/useAnalysis';
 import { conComa, costeEuros, lineaCalculo, validarPrecio } from '../lib/coste';
+import { registrarEvento } from '../lib/analitica';
 
 /**
  * Taller: cuánto cuesta una pieza.
@@ -29,9 +30,18 @@ function TallerRoute() {
   // El precio vive aquí, no en el contexto: es de esta vista y de nadie más.
   const [precio, setPrecio] = useState('');
   const campoId = useId();
+  const ultimoCalculo = useRef<string | null>(null);
 
   const precioLeido = validarPrecio(precio);
   const gramos = metadata?.filamentUsed;
+
+  useEffect(() => {
+    if (precioLeido.estado !== 'valido' || gramos === undefined) return;
+    const firma = `${gramos}:${precioLeido.precioKg}`;
+    if (ultimoCalculo.current === firma) return;
+    ultimoCalculo.current = firma;
+    registrarEvento('cost_calculated', { currency: 'EUR' });
+  }, [precioLeido, gramos]);
 
   /*
    * `esGcode` y no `file && fileType === 'gcode'`.

@@ -291,7 +291,7 @@ try {
       etapas: document.querySelectorAll('.etapa').length,
       pares: document.querySelectorAll('.comprobacion-cara').length,
       comprobaciones: document.querySelectorAll('.comprobacion').length,
-      salida: document.querySelector('.boton--ruta')?.getAttribute('href') ?? null,
+      salida: document.querySelector('.diferencial-salida .boton--ruta')?.getAttribute('href') ?? null,
       botones: document.querySelectorAll('.comprobacion-boton').length,
       fuentes: document.querySelectorAll('.guia-fuentes-lista a').length,
       fuentesExternas: [...document.querySelectorAll('.guia-fuentes-lista a')].every(
@@ -341,7 +341,7 @@ try {
     await page.locator('.comprobacion-boton--no').first().click();
     await page.waitForTimeout(300);
     const salidaTrasNo = await page.evaluate(
-      () => document.querySelector('.boton--ruta')?.getAttribute('href') ?? null
+      () => document.querySelector('.diferencial-salida .boton--ruta')?.getAttribute('href') ?? null
     );
     comprobar(
       'el diferencial tiene salida y lleva a la guía que dice',
@@ -819,6 +819,12 @@ try {
   const pagDesbordes = await desbordes.newPage();
   await pagDesbordes.goto(`${BASE}${rutaConVariables}`, { waitUntil: 'networkidle' });
   await pagDesbordes.waitForTimeout(400);
+  // Los ajustes opcionales viven en un desplegable nativo. Se abre para poder
+  // marcarlos todos; si no, cada chip oculto esperaría su timeout antes del catch.
+  const opcionales = pagDesbordes.locator('.variables-opcionales');
+  if ((await opcionales.count()) > 0 && !(await opcionales.evaluate((el) => el.open))) {
+    await opcionales.locator('summary').click();
+  }
   // Marcarlo todo es lo que llena el riel: vacío no hay nada que medir.
   for (const chip of await pagDesbordes.locator('.chip').all()) {
     await chip.click().catch(() => {});
@@ -1158,15 +1164,19 @@ try {
           etiqueta: d.textContent ?? '',
         })),
         /*
-         * El orden en el DOM: la barra antes del diferencial. Es una decisión de
-         * lectura —los datos del archivo contestan las tres preguntas de la etapa
-         * 1— y una comprobación la deja escrita: mover la barra debajo de las
-         * variables la pondría después de pedir a quien lee lo que ya sabía.
+         * El orden en el DOM: primero se confirma el síntoma y después se muestra
+         * el contexto del archivo, antes de pedir las variables. Así la primera
+         * pregunta sigue arriba y la precontestación sigue visible junto al control
+         * que la usa, en lugar de llegar después de volver a preguntar lo sabido.
          */
-        antesDelDiferencial:
-          (document.querySelector('.tu-archivo')?.compareDocumentPosition(document.querySelector('.etapa--diferencial')) &
-            Node.DOCUMENT_POSITION_FOLLOWING) !==
-          0,
+        entreDiferencialYVariables: (() => {
+          const barra = document.querySelector('.tu-archivo');
+          const diferencial = document.querySelector('.etapa--diferencial');
+          const variables = document.querySelector('.etapa--variables');
+          return !!barra && !!diferencial && !!variables &&
+            (barra.compareDocumentPosition(diferencial) & Node.DOCUMENT_POSITION_PRECEDING) !== 0 &&
+            (barra.compareDocumentPosition(variables) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+        })(),
         notaDemo: document.querySelector('.tu-archivo-nota--demo')?.textContent ?? '',
         h1: document.querySelectorAll('.canvas-area h1').length,
       };
@@ -1176,7 +1186,7 @@ try {
     comprobar('con archivo cargado, la guía pinta la barra', barra.datos.length > 0, `${barra.datos.length} datos`);
     comprobar('enseña sólo los campos que la guía declara', barra.datos.length === esperados.length, `${barra.datos.length} vs ${esperados.length}: ${esperados.join(', ')}`);
     comprobar('el nombre del archivo va en la barra', /\.gcode/i.test(barra.titulo), barra.titulo);
-    comprobar('la barra va antes del diferencial', barra.antesDelDiferencial);
+    comprobar('la barra queda entre el diferencial y las variables', barra.entreDiferencialYVariables);
     comprobar('sigue habiendo un solo <h1> en la columna', barra.h1 === 1, `${barra.h1}`);
     comprobar('y el título de la barra es un <h2> de verdad', await page.locator('.tu-archivo-titulo').evaluate((e) => e.tagName) === 'H2');
 
