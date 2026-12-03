@@ -32,6 +32,15 @@ const docsReal = join(raiz, 'docs');
 const readmeReal = join(raiz, 'scripts/verify/README.md');
 const script = join(raiz, 'scripts/verify/revision.mjs');
 
+const SIN_ADSENSE = 'Wiiki 3D no carga anuncios de AdSense.';
+function editaMetaDePortada(dist, editar) {
+  const ruta = join(dist, 'index.html');
+  const html = readFileSync(ruta, 'utf8');
+  const meta = html.match(/<meta name="google-adsense-account" content="ca-pub-\d{16}"\s*\/?>/)?.[0];
+  assert.ok(meta, 'la copia de dist no contiene la meta de AdSense esperada');
+  writeFileSync(ruta, editar(html, meta));
+}
+
 /**
  * Cada mutación: qué rompe y qué tiene que decir el script cuando lo ve.
  *
@@ -107,19 +116,27 @@ const MUTACIONES = [
     },
   },
   {
-    nombre: 'la privacidad diciendo que el build sí añade publicidad sin que la haya',
-    espera: 'debería decir que este build no añade bloques',
+    nombre: 'la privacidad sin el estado actual de AdSense',
+    espera: 'debería decir que Wiiki 3D no carga anuncios de AdSense',
+    muta: ({ dist }) => {
+      const ruta = join(dist, 'privacidad/index.html');
+      writeFileSync(ruta, readFileSync(ruta, 'utf8').replace(SIN_ADSENSE, ''));
+    },
+  },
+  {
+    nombre: 'la privacidad afirma que hay anuncios activos sin que los haya',
+    espera: 'la privacidad afirma que ya hay anuncios',
     muta: ({ dist }) => {
       const ruta = join(dist, 'privacidad/index.html');
       writeFileSync(ruta, readFileSync(ruta, 'utf8').replace(
-        'Este build no añade bloques de anuncios ni activa publicidad',
-        'Este build añade bloques de anuncios y activa publicidad',
+        SIN_ADSENSE,
+        `${SIN_ADSENSE} Wiiki 3D ya carga anuncios de AdSense.`,
       ));
     },
   },
   {
-    nombre: 'la privacidad diciendo que el build no añade unidades cuando sí las hay',
-    espera: 'sigue diciendo que este build no las añade',
+    nombre: 'la privacidad dice que no carga anuncios de AdSense cuando hay una unidad',
+    espera: 'sigue diciendo que no carga anuncios de AdSense',
     muta: ({ dist }) => {
       const ruta = join(dist, 'wiki/warping-pla/index.html');
       writeFileSync(ruta, readFileSync(ruta, 'utf8').replace('</body>', '<ins class="adsbygoogle" data-ad-client="ca-pub-1"></ins></body>'));
@@ -131,21 +148,31 @@ const MUTACIONES = [
     muta: ({ dist }) => {
       const ruta = join(dist, 'privacidad/index.html');
       writeFileSync(ruta, readFileSync(ruta, 'utf8').replace(
-        'Este build no añade bloques de anuncios ni activa publicidad',
-        'Este build no añade bloques de anuncios ni activa publicidad. Hoy esta aplicación no muestra publicidad',
+        SIN_ADSENSE,
+        `${SIN_ADSENSE} Hoy esta aplicación no muestra publicidad.`,
+      ));
+    },
+  },
+  {
+    nombre: 'la privacidad promete que no se instalarán cookies',
+    espera: 'la privacidad no debe prometer que no hay cookies',
+    muta: ({ dist }) => {
+      const ruta = join(dist, 'privacidad/index.html');
+      writeFileSync(ruta, readFileSync(ruta, 'utf8').replace(
+        SIN_ADSENSE,
+        `${SIN_ADSENSE} Nunca se instalarán cookies.`,
       ));
     },
   },
   {
     nombre: 'la privacidad sin la cláusula de cookies de terceros',
-    espera: 'ninguna frase dice que terceros colocan',
+    espera: 'ninguna frase dice que terceros pueden colocar y leer cookies',
     muta: ({ dist }) => {
       const ruta = join(dist, 'privacidad/index.html');
-      // Se quitan las dos frases que divulgaban que terceros colocan o leen
-      // cookies. Quitar sólo una no basta: la otra seguiría cumplen la regla.
-      const html = readFileSync(ruta, 'utf8')
-        .replace('terceros —incluido Google— podrán colocar y leer cookies', 'Google podrá colocar y leer cookies')
-        .replace('actuarán como terceros y podrán usar cookies', 'usará cookies');
+      const html = readFileSync(ruta, 'utf8').replace(
+        'terceros —incluido Google— podrán colocar y leer cookies',
+        'Google podrá colocar y leer cookies',
+      );
       writeFileSync(ruta, html);
     },
   },
@@ -159,23 +186,65 @@ const MUTACIONES = [
     },
   },
   {
-    nombre: 'ads.txt sin el pub-ID',
-    espera: 'ads.txt no declara ningún pub-ID',
+    nombre: 'ads.txt con el pub-ID y DIRECT en registros distintos',
+    espera: 'ads.txt debe declarar un único registro google.com',
     muta: ({ dist }) => {
-      writeFileSync(join(dist, 'ads.txt'), '# sin pub-ID\n');
+      const ruta = join(dist, 'ads.txt');
+      const ads = readFileSync(ruta, 'utf8').replace(
+        /^(google\.com, pub-\d{16}), DIRECT, f08c47fec0942fa0$/m,
+        '$1, RESELLER, f08c47fec0942fa0\notro.example, vendedor, DIRECT, f08c47fec0942fa0',
+      );
+      writeFileSync(ruta, ads);
     },
+  },
+  {
+    nombre: 'ads.txt con el registro DIRECT de Google comentado',
+    espera: 'ads.txt debe declarar un único registro google.com',
+    muta: ({ dist }) => {
+      const ruta = join(dist, 'ads.txt');
+      writeFileSync(ruta, readFileSync(ruta, 'utf8').replace(/^google\.com,/m, '# google.com,'));
+    },
+  },
+  {
+    nombre: 'la meta de AdSense se mueve al cuerpo de la página',
+    espera: 'exactamente una meta google-adsense-account en <head>',
+    muta: ({ dist }) => editaMetaDePortada(dist, (html, meta) => html.replace(meta, '').replace('</body>', `${meta}</body>`)),
+  },
+  {
+    nombre: 'la meta de AdSense sólo está en un comentario',
+    espera: 'exactamente una meta google-adsense-account en <head>',
+    muta: ({ dist }) => editaMetaDePortada(dist, (html, meta) => html.replace(meta, `<!-- ${meta} -->`)),
+  },
+  {
+    nombre: 'la meta de AdSense sólo está en una plantilla o en texto de script',
+    espera: 'exactamente una meta google-adsense-account en <head>',
+    muta: ({ dist }) => editaMetaDePortada(dist, (html, meta) =>
+      html.replace(meta, `<template>${meta}</template><script>void '${meta}';</script>`)),
+  },
+  {
+    nombre: 'la meta de AdSense está duplicada en el head',
+    espera: 'exactamente una meta google-adsense-account en <head>',
+    muta: ({ dist }) => editaMetaDePortada(dist, (html, meta) => html.replace(meta, `${meta}${meta}`)),
+  },
+  {
+    nombre: 'la meta de AdSense tiene un pub-ID sin el prefijo ca-',
+    espera: 'debe declarar ca-pub- seguido de 16 dígitos',
+    muta: ({ dist }) => editaMetaDePortada(dist, (html, meta) => html.replace(meta, meta.replace('ca-pub-', 'pub-'))),
+  },
+  {
+    nombre: 'la meta de AdSense tiene menos de 16 dígitos',
+    espera: 'debe declarar ca-pub- seguido de 16 dígitos',
+    muta: ({ dist }) => editaMetaDePortada(dist, (html, meta) => html.replace(meta, meta.replace(/\d{16}/, '123'))),
   },
   {
     nombre: 'la meta con un pub-ID distinto del de ads.txt',
     espera: 'la meta dice',
-    muta: ({ dist }) => {
-      const ruta = join(dist, 'index.html');
-      writeFileSync(ruta, readFileSync(ruta, 'utf8').replace(/pub-\d+/, 'pub-0000000000000000'));
-    },
+    muta: ({ dist }) => editaMetaDePortada(dist, (html, meta) =>
+      html.replace(meta, meta.replace(/pub-(\d)/, (_, digito) => `pub-${digito === '0' ? '1' : '0'}`))),
   },
   {
     nombre: 'la etiqueta externa de AdSense reintroducida en la portada',
-    espera: 'etiqueta externa de AdSense encontrada',
+    espera: ['etiqueta externa de AdSense encontrada', 'sigue diciendo que no carga anuncios de AdSense'],
     muta: ({ dist }) => {
       const ruta = join(dist, 'index.html');
       const html = readFileSync(ruta, 'utf8').replace(
@@ -294,10 +363,12 @@ for (const mutacion of MUTACIONES) {
     }
 
     assert.equal(codigo, 1, `«${mutacion.nombre}»: el script pasó con código 0. No lo detectó.`);
-    assert.ok(
-      salida.includes(mutacion.espera),
-      `«${mutacion.nombre}»: el script falló, pero el mensaje no menciona «${mutacion.espera}».\n${salida}`,
-    );
+    for (const mensaje of [mutacion.espera].flat()) {
+      assert.ok(
+        salida.includes(mensaje),
+        `«${mutacion.nombre}»: el script falló, pero el mensaje no menciona «${mensaje}».\n${salida}`,
+      );
+    }
     pruebas++;
     console.log(`OK se ve fallar: ${mutacion.nombre}`);
   } finally {

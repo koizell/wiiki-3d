@@ -9,10 +9,8 @@ import { registrarEvento } from '../lib/analitica';
  * Taller: cuánto cuesta una pieza.
  *
  * La ruta es la única parte de la app que **no lee nada**: sólo espera a que haya
- * un G-code y calcula sobre los gramos que traía. Los gramos no se teclean, y esa
- * es la decisión que sostiene todo lo demás —ver `docs/taller.md`—: un coste
- * sobre un número tecleado por la persona tendría el mismo aspecto que un coste
- * sobre un número medido, y esa es la forma de engañar sin querer.
+ * un G-code y calcula sobre los gramos estimados que indica el laminador.
+ * El precio lo introduce la persona; la cantidad sale del archivo.
  *
  * Por eso el estado 3 no enseña ningún número, ni provisional ni orientativo.
  *
@@ -115,7 +113,7 @@ function TallerRoute() {
       {esGcode && gramos !== undefined && (
         <div className="taller-caja">
           <p className="taller-gramos">
-            Filamento consumido: <strong>{conComa(gramos)} g</strong>
+            Filamento estimado: <strong>{conComa(gramos)} g</strong>
           </p>
 
           <div className="taller-campo">
@@ -207,13 +205,12 @@ function TallerRoute() {
       {!file && !esGcode && (
         <div className="taller-explica">
           <p className="taller-explica-que">
-            Calcula lo que te cuesta una pieza en filamento, con los gramos que trae
-            tu G-code y el precio del kilo que tengas en casa.
+            Estima el coste del filamento a partir de los gramos de tu G-code y
+            el precio por kilo.
           </p>
           <p className="taller-explica-como">
-            Son dos cosas y sólo una se teclea: el slicer escribe los gramos, tú
-            escribes el precio, y el cálculo sale con la aritmética a la vista para que
-            se pueda comprobar sin leer nada más.
+            Los gramos son una estimación del laminador, no una medición de la
+            impresora. Tú introduces el precio y el taller muestra el cálculo.
           </p>
           <p className="taller-explica-fuera">
             No incluye electricidad, máquina ni mano de obra: sólo el filamento que se

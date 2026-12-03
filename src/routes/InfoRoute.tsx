@@ -375,32 +375,26 @@ const PAGINAS: Record<
         cuerpo: (
           <>
             <p>
-              <strong>Este build no añade bloques de anuncios ni activa publicidad.</strong>{' '}
-              La etiqueta externa de AdSense permanece retirada hasta que exista una
-              gestión de consentimiento verificada y exclusiones de Auto ads comprobadas;
-              la visualización efectiva de anuncios y la configuración de Auto ads siguen
-              pendientes de verificación humana y de cuenta.
+              <strong>Wiiki 3D no carga anuncios de AdSense.</strong> Antes de activar
+              anuncios, comprobaremos el aviso de consentimiento y dónde pueden aparecer.
+              También actualizaremos esta política.
             </p>
             <p>
-              Está previsto publicitar mediante <strong>Google AdSense</strong>. Si
-              se activa, <strong>Google y sus socios</strong> actuarán como terceros
-              y podrán usar cookies —incluida la de DoubleClick— para mostrarte
-              anuncios según tus visitas anteriores a este y a otros sitios, según el
-              consentimiento aplicable. Los anuncios pueden procesar la URL de la
-              página, la dirección IP y datos del navegador. No se enviará el archivo
-              subido como dato publicitario. Antes de activar anuncios se actualizará
-              esta política y se configurará la gestión del consentimiento que
-              corresponda. Consulta las{' '}
+              Si se activa AdSense, <strong>terceros —incluido Google— podrán colocar y leer cookies</strong>{' '}
+              en tu navegador. Según el consentimiento aplicable, Google y sus socios
+              podrían usar cookies e identificadores para mostrar y medir anuncios,
+              incluso a partir de visitas a este y otros sitios. La publicidad puede
+              implicar el tratamiento de la URL de la página, la dirección IP y datos
+              del navegador. Los archivos que subas no se usarán con fines publicitarios.
+              Consulta las{' '}
               <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">
                 políticas de publicidad de Google
+              </a>{' '}y{' '}
+              <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">
+                cómo usa Google los datos de sitios que utilizan sus servicios
               </a>.
             </p>
-          
-            <p>
-              Con los anuncios activos, <strong>terceros —incluido Google— podrán colocar y leer cookies</strong> en tu navegador, junto con identificadores de terceros, para servir y medir los anuncios según tu consentimiento.
-              Puedes revisar cómo usa Google los datos de los sitios que usan sus servicios en{' '}
-              <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">«Cómo usa Google la información de sitios y aplicaciones que utilizan sus servicios»</a>.
-            </p></>
+          </>
         ),
       },
       {
@@ -408,20 +402,17 @@ const PAGINAS: Record<
         cuerpo: (
           <>
             <p>
-              Puedes gestionar qué permite Google con tu actividad publicitaria en{' '}
+              Puedes elegir qué cookies admite tu navegador y ajustar la personalización
+              de anuncios de Google en sus{' '}
               <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer">
-                los ajustes de anuncios de Google
+                ajustes de anuncios
               </a>
-              , y qué cookies acepta este sitio desde los controles de tu navegador.
-              Borrar el historial local no depende de ningún servidor: está en{' '}
+              . Para borrar los análisis guardados en este dispositivo, ve a{' '}
               <Link to="/historial" reloadDocument>Historial</Link>.
             </p>
             <p>
-              Lo que un editor tiene que declarar sobre el consentimiento está en{' '}
-              <a href="https://support.google.com/adsense/answer/1348695" target="_blank" rel="noopener noreferrer">
-                la ayuda de AdSense sobre el consentimiento
-              </a>
-              .
+              Los ajustes de anuncios de Google no controlan las cookies de analítica.
+              Puedes borrarlas o bloquearlas desde tu navegador por separado.
             </p>
           </>
         ),
@@ -788,7 +779,7 @@ export default function InfoRoute({ pagina }: { pagina: keyof typeof PAGINAS }) 
     <PaginaConfianza
       titulo={titulo}
       resumen={resumen}
-      fechaRevision={FECHA_REVISION}
+      fechaRevision={pagina === 'privacidad' ? '2026-12-03' : FECHA_REVISION}
       secciones={secciones}
     />
   );

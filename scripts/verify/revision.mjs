@@ -142,6 +142,11 @@ for (const ruta of htmlPorRuta.keys()) {
   }
 }
 
+const etiquetaExterna = /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/i;
+const paginasConEtiqueta = [...htmlPorRuta.keys()].filter((ruta) =>
+  etiquetaExterna.test(readFileSync(htmlPorRuta.get(ruta), 'utf8')),
+);
+
 /**
  * Los `<iframe>` no son sólo anuncios: la política de *site behavior* prohíbe
  * anuncios en pantallas de salida o error, y un iframe en una pantalla de ese
@@ -224,31 +229,27 @@ comprobar('el sitemap y el exportado tienen el mismo número de URLs', () => {
 const privacidadHtml = readFileSync(htmlPorRuta.get('/privacidad/'), 'utf8');
 const privacidad = textoDe(privacidadHtml);
 
-/**
- * El alcance aprobado: este build no añade unidades, pero la visualización
- * efectiva y Auto ads siguen pendientes de verificación humana y de cuenta.
- * Una ausencia categórica de publicidad en todo el sitio queda prohibida.
- */
-const ALCANCE_BUILD = /Este build no añade bloques de anuncios ni activa publicidad/i;
-const PUBLICIDAD_PENDIENTE = /visualización efectiva de anuncios y la configuración de Auto ads siguen pendientes de verificación humana y de cuenta/i;
-const AUSENCIA_CATEGORICA = /no muestra publicidad|no hay publicidad|sin publicidad/i;
-const diceQueBuildNoAnade = ALCANCE_BUILD.test(privacidad);
-const publicidadPendiente = PUBLICIDAD_PENDIENTE.test(privacidad);
-const afirmaAusenciaCategorica = AUSENCIA_CATEGORICA.test(privacidad);
-const hayAnuncios = anuncios.length > 0;
+// Sólo comprobamos señales en el HTML exportado, no la configuración de la cuenta.
+const diceQueNoCargaAdSense = /\bno carga anuncios de AdSense\b/i.test(privacidad);
+const afirmaAusenciaCategorica = /\b(?:no (?:muestra|mostramos|hay) publicidad|sin publicidad)\b/i.test(privacidad);
+const prometeAusenciaCookies = /\b(?:sin cookies|no (?:hay|habrá|usamos|utilizamos|se usan|se instalan) cookies|nunca se instalarán cookies)\b/i.test(privacidad);
+const haySenalesAdSense = anuncios.length > 0 || paginasConEtiqueta.length > 0;
 
 comprobar('la privacidad coincide con lo que el sitio muestra', () => {
   assert.ok(
     !afirmaAusenciaCategorica,
     'la privacidad no debe afirmar de forma categórica que no muestra publicidad, que no hay publicidad o que está sin publicidad',
   );
-  if (hayAnuncios) {
-    assert.ok(!diceQueBuildNoAnade, 'el sitio ya tiene unidades de anuncio y la privacidad sigue diciendo que este build no las añade');
+  assert.ok(!prometeAusenciaCookies, 'la privacidad no debe prometer que no hay cookies');
+  if (haySenalesAdSense) {
+    assert.ok(!diceQueNoCargaAdSense, 'el HTML tiene unidades de anuncio o la etiqueta externa y la privacidad sigue diciendo que no carga anuncios de AdSense');
   } else {
-    assert.ok(
-      diceQueBuildNoAnade && publicidadPendiente,
-      'la privacidad debería decir que este build no añade bloques de anuncios ni activa publicidad y que la visualización efectiva de anuncios y la configuración de Auto ads siguen pendientes de verificación humana y de cuenta',
+    assert.doesNotMatch(
+      privacidad,
+      /\bWiiki 3D ya carga anuncios de AdSense\b/i,
+      'la privacidad afirma que ya hay anuncios, pero el HTML no contiene unidades de anuncio ni la etiqueta externa de AdSense',
     );
+    assert.ok(diceQueNoCargaAdSense, 'la privacidad debería decir que Wiiki 3D no carga anuncios de AdSense');
   }
 });
 
@@ -259,25 +260,19 @@ comprobar('la privacidad coincide con lo que el sitio muestra', () => {
  *
  * Se comprueba **por frase**, no por vecindad: que en la página aparezcan
  * «terceros» y «cookies» en algún sitio no dice nada. Lo que exige la
- * política es que la divulgación esté en una misma frase: que terceros colocan
- * o leen cookies. Una comprobación por vecindad daba por buena una página que
- * sólo decía «los datos no se venden a terceros» al lado de un párrafo que
- * hablaba de cookies de analítica.
+ * política es que la divulgación esté en una misma frase: que terceros pueden
+ * colocar y leer cookies. Una comprobación por vecindad daba por buena una
+ * página que sólo decía «los datos no se venden a terceros» al lado de un
+ * párrafo que hablaba de cookies de analítica.
  */
-comprobar('la privacidad divulga en una misma frase que terceros colocan o leen cookies', () => {
+comprobar('la privacidad divulga en una misma frase que terceros pueden colocar y leer cookies', () => {
   const frases = privacidad.split(/[.;]/);
-  /*
-   * El orden importa: «terceros» tiene que ir **antes** del verbo y el verbo
-   * antes de «cookies». Sin ese orden, la frase «junto con identificadores de
-   * terceros» —que viene después— cumpliría la comprobación, y la página
-   * podría haber perdido la divulgación sin que nadie se enterase.
-   */
   const cumple = frases.some((frase) =>
-    /tercer\w*[^.]{0,120}(?:usar|utilizar|colocar|leer|instalar|poner|establecer|emitir|depositar)[^.]{0,120}cookies/i.test(frase),
+    /\bterceros(?: —incluido Google—)? (?:pueden|podrán) colocar y leer cookies\b/i.test(frase),
   );
   assert.ok(
     cumple,
-    'ninguna frase dice que terceros colocan, leen o usan cookies. La política de AdSense exige esa divulgación literal.',
+    'ninguna frase dice que terceros pueden colocar y leer cookies. La política de AdSense exige esa divulgación.',
   );
 });
 
@@ -291,26 +286,47 @@ comprobar('la privacidad enlaza a cómo usa Google la información de los sitios
 // 5 · Identidad de AdSense conservada y etiqueta externa retirada.
 // ---------------------------------------------------------------------------
 
-const adsTxt = readFileSync(join(dist, 'ads.txt'), 'utf8');
-const pubDeAdsTxt = adsTxt.match(/pub-\d+/)?.[0];
 const metaHome = readFileSync(join(dist, 'index.html'), 'utf8');
+let pubDeAdsTxt;
 
-comprobar('ads.txt declara un pub-ID', () => {
-  assert.ok(pubDeAdsTxt, 'ads.txt no declara ningún pub-ID');
-  assert.ok(/DIRECT\s*,\s*f08c47fec0942fa0/.test(adsTxt), 'ads.txt no declara la línea google.com, pub-…, DIRECT, f08c47fec0942fa0');
+comprobar('ads.txt declara un pub-ID en un registro DIRECT de Google', () => {
+  const registro = /^google\.com[ \t]*,[ \t]*(pub-\d{16})[ \t]*,[ \t]*DIRECT[ \t]*,[ \t]*f08c47fec0942fa0$/;
+  const pubs = readFileSync(join(dist, 'ads.txt'), 'utf8')
+    .split(/\r?\n/)
+    .map((linea) => linea.split('#', 1)[0].trim().match(registro)?.[1])
+    .filter(Boolean);
+  assert.equal(pubs.length, 1, 'ads.txt debe declarar un único registro google.com, pub-<16 dígitos>, DIRECT, f08c47fec0942fa0 sin comentar');
+  [pubDeAdsTxt] = pubs;
 });
 
+/** Lee el head del exportador, sin confundir texto o plantillas con metadatos. */
+function cuentasEnHead(html) {
+  const sinBloques = html.replace(/<!--[\s\S]*?-->|<(script|style|title|noscript|template)(?=[\s>])[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ');
+  const head = sinBloques.match(/^\s*<!doctype html>\s*<html(?=[\s>])[^>]*>\s*<head(?=[\s>])[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1] ?? '';
+  const cuentas = [];
+  // Consume etiquetas completas para no leer una meta dentro de un atributo.
+  for (const [, etiqueta, atributos] of head.matchAll(/<([a-z][\w:-]*)(?=[\s/>])((?:[^"'<>]|"[^"]*"|'[^']*')*)>/gi)) {
+    if (etiqueta.toLowerCase() !== 'meta') continue;
+    const campos = [...atributos.matchAll(/\s+([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)];
+    const valor = (clave) => {
+      const campo = campos.find(([, nombre]) => nombre.toLowerCase() === clave);
+      return campo?.[2] ?? campo?.[3] ?? campo?.[4] ?? '';
+    };
+    if (valor('name').toLowerCase() === 'google-adsense-account') cuentas.push(valor('content'));
+  }
+  return cuentas;
+}
+
 comprobar('la meta de la portada declara el mismo pub-ID que ads.txt', () => {
-  const pubDeMeta = metaHome.match(/google-adsense-account"\s+content="(?:ca-)?(pub-\d+)"/)?.[1];
-  assert.ok(pubDeMeta, 'la portada no declara la meta google-adsense-account');
+  const cuentas = cuentasEnHead(metaHome);
+  assert.equal(cuentas.length, 1, 'la portada debe declarar exactamente una meta google-adsense-account en <head>');
+  const pubDeMeta = cuentas[0].match(/^ca-(pub-\d{16})$/)?.[1];
+  assert.ok(pubDeMeta, 'la meta google-adsense-account debe declarar ca-pub- seguido de 16 dígitos');
+  assert.ok(pubDeAdsTxt, 'no se puede comparar la meta: falta un registro DIRECT válido en ads.txt');
   assert.equal(pubDeMeta, pubDeAdsTxt, `la meta dice ${pubDeMeta} y ads.txt dice ${pubDeAdsTxt}`);
 });
 
 comprobar('ninguna página exportada contiene la etiqueta externa de AdSense', () => {
-  const etiquetaExterna = /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/i;
-  const paginasConEtiqueta = [...htmlPorRuta.keys()].filter((ruta) =>
-    etiquetaExterna.test(readFileSync(htmlPorRuta.get(ruta), 'utf8')),
-  );
   assert.deepEqual(
     paginasConEtiqueta,
     [],
