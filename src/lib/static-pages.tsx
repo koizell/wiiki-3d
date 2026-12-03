@@ -144,22 +144,19 @@ function TallerEstatico() {
       aviso="Para calcular hace falta JavaScript y un G-code cargado: la herramienta toma los gramos del propio archivo, no de un número que se teclee."
     >
       <p>
-        El taller convierte los gramos de filamento que trae tu G-code en un coste,
-        con el precio por kilogramo que teclees tú. Nada más, y eso es deliberado.
+        El taller estima el coste del filamento a partir de los gramos que indica
+        tu G-code y el precio por kilogramo que introduzcas.
       </p>
       <h2>Por qué los gramos no se teclean</h2>
       <p>
-        Porque un coste calculado sobre un número escrito a mano tiene exactamente el
-        mismo aspecto que uno calculado sobre un número medido, y no valen lo mismo.
-        Los gramos salen del archivo que exportó el slicer, que es el único sitio
-        donde están de verdad.
+        Los gramos son una estimación del laminador para ese archivo, no una
+        medición de lo que gastó la impresora. Si el G-code no incluye ese dato,
+        el taller no muestra un coste.
       </p>
       <h2>Qué calcula exactamente</h2>
       <p>
         Gramos de filamento ÷ 1000 × precio por kilogramo. El resultado es el coste
-        de material de esa pieza, sin electricidad, sin horas de máquina y sin mano
-        de obra: no son datos que estén en el G-code, y pedirlos a mano convertiría
-        esta calculadora en una hoja de cálculo con otra cara.
+        estimado del filamento, sin electricidad, horas de máquina ni mano de obra.
       </p>
       <p>
         Por ejemplo, {lineaCalculo(100, 20)}. La división entre 1000 pasa los gramos

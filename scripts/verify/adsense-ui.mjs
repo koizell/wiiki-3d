@@ -119,7 +119,8 @@ try {
   const destinatariosHtml = seccion(privacidad, 'Destinatarios y transferencias internacionales');
   const destinatarios = texto(destinatariosHtml);
   const cookies = texto(seccion(privacidad, 'Cookies y seguimiento'));
-  const anuncios = texto(seccion(privacidad, 'Publicidad'));
+  const anunciosHtml = seccion(privacidad, 'Publicidad');
+  const anuncios = texto(anunciosHtml);
   comprobar('privacidad: destinatario Google Analytics actual y otros envíos condicionados', () => {
     assert.ok(destinatarios.includes('Google recibe datos de medición mediante Google Analytics, según el estado de consentimiento descrito en Cookies y seguimiento.'));
     assert.ok(destinatarios.includes('GitHub Pages puede tratar datos de conexión para servir el sitio.'));
@@ -141,15 +142,13 @@ try {
     assert.doesNotMatch(cookies, /sin identificarte|an[oó]nim[oa]s?|no (?:envía|realiza|hace) (?:ninguna )?solicitud/i);
     assert.match(privacidad, /href="https:\/\/policies.google.com\/privacy"/);
   });
-  comprobar('privacidad: el build no activa publicidad y la etiqueta externa permanece retirada', () => {
-    assert.match(anuncios, /Este build no añade bloques de anuncios ni activa publicidad/);
-    assert.match(anuncios, /etiqueta externa de AdSense permanece retirada/);
-    assert.match(anuncios, /hasta que exista una gestión de consentimiento verificada y exclusiones de Auto ads comprobadas/);
-    assert.match(anuncios, /visualización efectiva de anuncios y la configuración de Auto ads siguen pendientes de verificación humana y de cuenta/);
-    assert.doesNotMatch(anuncios, /ya carga su etiqueta/);
-    assert.doesNotMatch(anuncios, /Hoy esta aplicación no muestra publicidad/);
-    assert.doesNotMatch(anuncios, /entregaría el aviso|garantiza|asegura|mostrará el aviso/);
-    assert.match(anuncios, /Antes de activar anuncios/);
+  comprobar('privacidad: distingue el estado actual de AdSense y la publicidad futura sin garantías', () => {
+    assert.match(anuncios, /\bno carga anuncios de AdSense\b/i);
+    assert.match(anuncios, /Antes de activar anuncios, [^.]*aviso de consentimiento[^.]*dónde pueden aparecer/i);
+    assert.match(anuncios, /terceros —incluido Google— podrán colocar y leer cookies/i);
+    assert.match(anunciosHtml, /href="https:\/\/policies\.google\.com\/technologies\/ads"/);
+    assert.match(anunciosHtml, /href="https:\/\/policies\.google\.com\/technologies\/partner-sites"/);
+    assert.doesNotMatch(anuncios, /entregaría el aviso|garantiza|asegura|mostrará el aviso/i);
   });
 
   const { default: Inicio } = await vite.ssrLoadModule('/src/components/Inicio.tsx');

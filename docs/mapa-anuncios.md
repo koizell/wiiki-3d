@@ -1,56 +1,52 @@
 # Mapa de anuncios y despliegue de la monetización
 
-> Este build no añade bloques de anuncios ni activa publicidad. La etiqueta
-> externa de AdSense permanece retirada hasta que exista una gestión de
-> consentimiento verificada y exclusiones de Auto ads comprobadas; la
-> visualización efectiva de anuncios y la configuración de Auto ads siguen
-> **PENDIENTES** de verificación humana y de cuenta. Este fichero es un checklist
-> para los pasos manuales que siguen pendientes; servir el primer anuncio no debe
-> saltarse ninguna comprobación de consentimiento, contenido o exclusión.
+> Este build mantiene retirada la etiqueta externa de AdSense y no añade
+> bloques de anuncios ni activa publicidad. Se puede verificar el sitio por
+> meta y solicitar su revisión con la etiqueta retirada (§6). Las comprobaciones
+> de consentimiento y exclusiones se reservan para una eventual reintroducción
+> de la etiqueta y activación de publicidad (§§1, 2, 5 y 7).
 
-## Estado del repositorio (etiqueta externa retirada; verificación de cuenta pendiente)
+## Estado del repositorio y de la evidencia de cuenta
 
 - Etiqueta externa `adsbygoogle.js`: **RETIRADA** temporalmente de `index.html`
   y del HTML exportado.
 - Este build no añade bloques de anuncios ni activa publicidad; la visualización
   efectiva y la configuración de Auto ads siguen **PENDIENTES** de verificación
   humana y de cuenta.
-- **CMP: PENDIENTE; NO ACREDITADO.** Las exclusiones de Auto ads también están
+- **CMP: PENDIENTE; NO ACREDITADA.** Las exclusiones de Auto ads también están
   **PENDIENTES** de verificación humana en la cuenta y en cada región; su
   presencia en el repositorio no las demuestra.
-- `ads.txt` en la raíz: `google.com, pub-1976099124866284, DIRECT, f08c47fec0942fa0`.
-- Meta `google-adsense-account` (ca-pub) en `index.html`.
-- Propiedad verificada (propiedad de dominio `wiiki-3d.com` en Search Console).
+- `public/ads.txt` (ruta `/ads.txt` en el build): `google.com, pub-1976099124866284, DIRECT, f08c47fec0942fa0`.
+- Meta `google-adsense-account` en el `<head>` de `index.html`: `ca-pub-1976099124866284`.
+- El estado actual de la ficha del sitio en AdSense está **SIN COMPROBAR**. La
+  verificación de dominio de Search Console es independiente.
 
-## 1 · Consentimiento — obligatorio antes de anuncios personalizados (EEE/UK/Suiza)
+## 1 · Consentimiento antes de reintroducir la etiqueta o activar anuncios
 
-1. En AdSense, activar el **mensaje de la normativa europea** (la CMP certificada
-   de Google), o integrar una CMP certificada de la
+1. Para una eventual reintroducción, configurar el **mensaje de la normativa
+   europea** en AdSense → **Privacidad y mensajes** (la CMP certificada de
+   Google), o integrar una CMP certificada de la
    [lista oficial](https://support.google.com/adsense/answer/13554116) con la
    versión TCF que Google exija para esta integración; verificarla en la consola
    antes de darla por configurada.
-2. **Consent Mode v2** con los cuatro parámetros en `denied` por defecto,
-   conservado en `index.html`. Si se reintroduce el script de anuncios, debe
-   seguir declarado **antes** de ese script:
+2. Conservar **Consent Mode v2** antes de cualquier etiqueta de Google:
+   los cuatro parámetros quedan en `denied` por defecto en EEE, Reino Unido y
+   Suiza; fuera, `analytics_storage` queda en `granted` y los tres parámetros
+   publicitarios siguen en `denied`.
+3. Comprobar el aviso y el efecto de aceptar, rechazar y retirar según la matriz
+   regional de [medición](medicion-setup.md). Si la prueba necesita la etiqueta
+   externa, cargarla sólo en preproducción o en un entorno controlado sin
+   tráfico público ni entrega de anuncios.
 
-   ```html
-   <script>
-     gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied',
-       ad_personalization: 'denied', analytics_storage: 'denied' });
-   </script>
-   ```
-
-   La CMP debe actualizarlos al aceptar; el efecto real sigue **PENDIENTE** de
-   captura humana.
-
-> La CMP sigue **PENDIENTE; NO ACREDITADA**. Sin una CMP certificada no se
-> reintroduce la etiqueta externa.
+> La CMP sigue **PENDIENTE; NO ACREDITADA**. La prueba controlada no cambia el
+> estado del sitio público.
 
 ## 2 · La etiqueta externa — retirada temporalmente
 
 La etiqueta externa de AdSense no está declarada en el `<head>` de `index.html`
-ni en las páginas exportadas. No debe reintroducirse hasta que existan una CMP
-verificada y exclusiones de Auto ads comprobadas.
+ni en las páginas exportadas. Para una eventual reintroducción pública, se
+requieren evidencia de la CMP (§1) y las reglas de exclusión de Auto ads
+comprobadas en la cuenta (§5).
 
 Evidencia **histórica**, observada el **2026-11-28** en la portada pública antes
 de retirarla: el script de AdSense, el script gestionado y una petición de anuncio
@@ -58,11 +54,12 @@ respondieron 200. No apareció un anuncio ni un aviso de consentimiento visibles
 Eso acredita entrega de red en esa prueba, no el estado actual del build, la CMP,
 la configuración de Auto ads, la cuenta ni la exportación estática.
 
-En una fase posterior, sólo después de cerrar esas puertas:
+Si se prepara una reintroducción, completar estas comprobaciones en un entorno
+controlado después de verificar la CMP y las reglas, y antes de publicar el cambio:
 
-- [ ] **App:** reintroducir la etiqueta de forma controlada, abrir la portada y
-  una guía, y comprobar en Red que se solicita una sola vez y antes de cualquier
-  petición publicitaria.
+- [ ] **App:** abrir la portada y una guía, comprobar en Red que la etiqueta se
+  solicita una sola vez y que los valores iniciales de consentimiento se
+  declaran antes de la etiqueta.
 - [ ] **Exportación estática:** generar el build y comprobar que la etiqueta está
   presente en el HTML exportado de la portada y de una guía, no sólo en el código
   fuente de la app.
@@ -72,7 +69,7 @@ En una fase posterior, sólo después de cerrar esas puertas:
 > La presencia en `index.html` sería evidencia de código, no prueba de que la
 > etiqueta llegue al HTML estático exportado.
 
-## 3 · Dónde SÍ colocar anuncios
+## 3 · Emplazamientos previstos para una eventual activación
 
 | Pantalla | Cantidad | Dónde |
 |---|---|---|
@@ -86,15 +83,18 @@ En una fase posterior, sólo después de cerrar esas puertas:
 | `/historial`, `/proyectos` | Datos privados del visitante; no es contenido del editor. |
 | `/404` y cualquier pantalla sin contenido | Política de *dead end* / *screens without publisher-content*. |
 | Anuncios que solapen el menú, botones o el contenido | *Better Ads Standards* + política de anuncios que interfieren. |
-| Pop-ups, intersticiales, *sticky* / *anchor* en móvil | Lo que más rompe la revisión y lo que peor retiene. |
+| Pop-ups, intersticiales, *sticky* / *anchor* en móvil | Interrumpen la lectura o reducen el espacio útil de navegación. |
 
 ## 5 · Checklist de exclusiones de Auto ads
 
 **noindex no excluye anuncios.** `/historial` y `/proyectos` pueden seguir sin
 indexarse y aun así recibir Auto ads. La configuración de exclusiones pertenece
-a la cuenta de AdSense: no se puede cambiar ni cerrar desde este repositorio y
-sigue **PENDIENTE** de verificación humana. Para cada caso, guardar una captura de
-la regla de la cuenta y una comprobación de que no se renderiza publicidad.
+a la cuenta de AdSense y sigue **PENDIENTE** de verificación humana. Antes de
+reintroducir la etiqueta en el sitio público, comprobar y guardar una captura
+de cada regla en la cuenta, sin activar Auto ads en producción. Antes de una
+eventual activación, validar en una prueba controlada que las exclusiones
+funcionan. La mera ausencia de anuncios con Auto ads desactivado no demuestra que
+las reglas funcionen.
 
 - [ ] `/historial`: excluir la URL y sus variantes con parámetros; contiene datos
   privados del visitante.
@@ -111,26 +111,33 @@ la regla de la cuenta y una comprobación de que no se renderiza publicidad.
 
 Esta lista es una puerta de verificación, no una afirmación de cumplimiento.
 
-## 6 · Puerta previa a solicitar revisión
+## 6 · Verificar el sitio y solicitar revisión sin etiqueta externa
 
-1. Activar y verificar la CMP (mensaje europeo de AdSense) + Consent Mode v2 (§1).
-2. Configurar y verificar las exclusiones de Auto ads en la cuenta y capturar la
-   evidencia (§5).
-3. Sólo entonces reintroducir la etiqueta externa (§2) y verificar que llega a la
-   app **y** a la exportación estática.
-4. Guardar las capturas, URLs y resultados de las comprobaciones. Mientras falte
-   evidencia, la puerta sigue **PENDIENTE** y no se solicita revisión.
+La [ayuda oficial de AdSense](https://support.google.com/adsense/answer/7584263?hl=es)
+permite verificar por meta en el `<head>`, `ads.txt` o fragmento de AdSense.
+Para este sitio se usa la meta. La elección de CMP que ofrece ese flujo es
+opcional y se presenta después de **Solicitar revisión**. La CMP, Auto ads y
+la etiqueta externa no son requisitos para enviar esa solicitud.
 
-## 7 · Después de aprobación, antes de activar o colocar anuncios
+1. En **AdSense → Sitios**, abrir la ficha existente de `wiiki-3d.com` y
+   consultar su estado. Si está en revisión, no duplicar la solicitud.
+2. Si se rechazó, leer el motivo en la misma ficha y corregir lo indicado
+   antes de volver a solicitar revisión. No borrar ni volver a añadir el sitio.
+3. Si no hay una revisión activa y el sitio está listo para solicitarla,
+   comprobar que la meta del `<head>` público coincide con la de la ficha.
+   Si la verificación está pendiente, elegir **Etiqueta meta**, marcar la
+   casilla de confirmación y pulsar **Verificar**. A continuación, pulsar
+   **Solicitar revisión** en la misma ficha si ofrece esa acción.
 
-1. Definir y revisar los emplazamientos del mapa (§3); ninguno puede estar en
-   los lugares prohibidos (§4).
-2. Comprobar con **Tag Assistant** / DebugView que los emplazamientos previstos
-   no interfieran con navegación, controles ni contenido.
-3. Actualizar la política de privacidad («publicidad activa») **antes** de
-   publicar.
-4. Publicar y medir (analítica sin cookies primero; GA4 con CMP ya en marcha),
-   conservando la evidencia de consentimiento, entrega y no interferencia.
+## 7 · Comprobaciones para una eventual activación
+
+- Conservar la evidencia de consentimiento regional (§1), entrega de la
+  etiqueta en app y exportación (§2) y funcionamiento de las exclusiones (§5).
+- Comprobar visualmente que los emplazamientos previstos (§3) respetan las
+  exclusiones del mapa (§4) y no interfieren con navegación, controles ni
+  contenido.
+- Antes de publicar cualquier cambio de monetización, comprobar que la política
+  de privacidad refleja su comportamiento.
 
 ## 8 · Regresiones automáticas de despliegue
 

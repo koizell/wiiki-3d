@@ -304,7 +304,7 @@ try {
           `${tramo.nombre} · estado 6: NO cae en el estado 1 aunque no haya archivo`
         );
         comprobar(
-          textoRestaurado.includes('Filamento consumido'),
+          textoRestaurado.includes('Filamento estimado: 0,93 g'),
           `${tramo.nombre} · estado 6: se ven los gramos del análisis restaurado`
         );
 

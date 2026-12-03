@@ -92,7 +92,6 @@ export const MAQUINAS: Maquina[] = [
       { url: 'https://www.flashforge.com/products/flashforge-ad5x-3d-printer', titulo: 'Flashforge · ficha oficial de la AD5X', origen: 'F' },
       { url: 'https://wiki.flashforge.com/en/ad5x/manual/intro', titulo: 'Flashforge · wiki oficial de la AD5X (Core-XY, tres husillos, IFS)', origen: 'F' },
       { url: 'https://github.com/ghzserg/zmod', titulo: 'zmod · configuración Klipper de la AD5X (recorridos, husillo, temperaturas)', origen: 'T' },
-      { url: 'https://gavler.com/products/flashforge-ad5x', titulo: 'Gavler · ficha', origen: 'T' },
     ],
     rasgos: { ifsBobinas: 4, zTriple: true },
   },

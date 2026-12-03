@@ -15,7 +15,7 @@
 | Etiqueta de GA4 (`G-6W0LKP3ETS`) | En `index.html`; el código concede analítica fuera de EEE, Reino Unido y Suiza. Transporte local de los page views manuales verificado; unicidad en producción y Enhanced Measurement: **PENDIENTES** de evidencia humana |
 | `dist/sitemap.xml` con URLs canónicas y `lastmod` | Lo genera `scripts/export-static.mjs` en cada build |
 | `dist/robots.txt` con la línea `Sitemap:` | Ya presente |
-| Verificación de propiedad de AdSense | Meta `google-adsense-account`; **PENDIENTE de verificación en cuenta** y `ads.txt` correcto |
+| Identidad de AdSense | Meta `google-adsense-account` en el `<head>` de `index.html` y el mismo ID de editor en `public/ads.txt`. Estado de la ficha en AdSense: **SIN COMPROBAR** |
 | Search Console | Propiedad de dominio verificada **por CNAME**; sitemap enviado |
 
 ## Paso 1 · GA4 ✅
@@ -96,20 +96,26 @@ controles, estado de `dataLayer`, TCString cuando exista, y peticiones/cookies
 antes y después de aceptar, rechazar y retirar. Si el aviso no existe, capturar
 su ausencia y registrar «no aplica» en la columna de aviso. Si no existen
 controles de aceptar, rechazar o retirar, registrar «no aplica» en esas casillas
-con la evidencia correspondiente. Probar primero en la región natural y luego,
-si hace falta forzar el aviso, en incógnito con
-`https://wiiki-3d.com/?fc=alwaysshow&fctype=gdpr`. La URL forzada no sustituye la
+con la evidencia correspondiente. Probar primero en la región natural. Con el
+mensaje de Google, si hace falta forzar el aviso, usar en incógnito
+`?fc=alwaysshow&fctype=gdpr` en el entorno donde se prueba la CMP. Si la prueba
+requiere cargar la etiqueta externa, usar preproducción o un entorno controlado
+sin tráfico público ni entrega de anuncios. La URL forzada no sustituye la
 comprobación regional natural ni demuestra la configuración de la cuenta.
 
 ## Puertas de AdSense
 
-- **Puerta previa a solicitar revisión:** CMP regional, Consent Mode y exclusiones
-  de Auto ads, todo con evidencia según `docs/mapa-anuncios.md` §6. Sólo después se
-  reintroduce la etiqueta externa y se verifica su entrega en app y exportación
-  estática. Sigue **PENDIENTE**.
-- **Después de aprobación, antes de activar o colocar anuncios:** revisar
-  emplazamientos e interferencias, actualizar la privacidad y publicar/medir
-  según `docs/mapa-anuncios.md` §7.
+- **Verificación y solicitud de revisión:** consultar la ficha existente en
+  **AdSense → Sitios** y seguir el flujo por meta del
+  [mapa de anuncios](mapa-anuncios.md) (§6). La solicitud no requiere la CMP,
+  Auto ads ni reintroducir la etiqueta externa.
+- **Eventual reintroducción pública o activación:** comprobar primero la CMP y
+  Consent Mode con la matriz regional, y verificar las reglas de exclusión en
+  la cuenta. Comprobar en un entorno controlado la entrega en app y exportación,
+  y validar las exclusiones antes de plantear una activación. El
+  [mapa de anuncios](mapa-anuncios.md) (§§1, 2, 5 y 7) recoge las comprobaciones
+  de emplazamientos, interferencias y privacidad. La etiqueta externa y los
+  anuncios siguen desactivados en el build actual.
 
 ## La regla que conecta esto con el contenido
 
@@ -132,14 +138,8 @@ estimación disponible.
   correcto decir que la medición queda limitada. La etiqueta externa permanece
   retirada; la meta, `ads.txt` y estos valores por defecto no demuestran que la
   CMP esté configurada ni que actualice el consentimiento con *advanced mode*:
-  ambos comportamientos siguen **PENDIENTES** de captura humana. Cuando el mensaje
-  esté publicado, probar en
-  incógnito con `https://wiiki-3d.com/?fc=alwaysshow&fctype=gdpr` y completar la
-  matriz regional; esa URL fuerza el aviso, pero no prueba la región natural.
-- **Solicitar la revisión de AdSense.** Cuando la puerta previa de
-  `docs/mapa-anuncios.md` §6 esté cerrada con evidencia y el repaso final pase:
-  *Confirmo que he resuelto los problemas* + *Solicitar revisión*. **No borrar
-  el sitio ni volver a añadirlo** si se rechaza: se corrige sobre la misma ficha.
+  ambos comportamientos siguen **PENDIENTES** de captura humana. Completar la
+  matriz regional bajo las condiciones de prueba descritas arriba.
 - **DMARC** (no es medición, pero vive en el mismo cuaderno): falta el registro
   `_dmarc` con `p=none` en el DNS de Name.com.
 - **Recargar la API de Jev** (el clasificador real sigue en modo demo). No
