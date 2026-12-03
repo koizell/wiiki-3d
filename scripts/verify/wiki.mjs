@@ -1035,13 +1035,15 @@ try {
       }
 
       if (pagina === 'privacidad') {
-        const alcanceBuild = /Este build no añade bloques de anuncios ni activa publicidad/i.test(info.texto);
-        const siguePendiente = /visualización efectiva de anuncios y la configuración de Auto ads siguen pendientes de verificación humana y de cuenta/i.test(info.texto);
-        const ausenciaCategorica = /no muestra publicidad|no hay publicidad|sin publicidad/i.test(info.texto);
+        const texto = info.texto.replace(/\s+/g, ' ');
+        const adSenseInactivo = /\bno carga anuncios de AdSense\b/i.test(texto);
+        const consentimientoAntes = /\bantes de activar anuncios,[^.]*\baviso de consentimiento\b/i.test(texto);
+        const cookiesSiSeActiva = /\bsi se activa AdSense,[^.]*\bterceros\b[^.]*\bpodrán colocar y leer cookies\b/i.test(texto);
+        const ausenciaCategorica = /\b(?:no muestra publicidad|no hay publicidad|sin publicidad)\b/i.test(texto);
         comprobar(
-          '/privacidad acota la ausencia de publicidad a este build y mantiene pendientes la visualización y Auto ads',
-          alcanceBuild && siguePendiente && !ausenciaCategorica,
-          `build=${alcanceBuild} · pendientes=${siguePendiente} · ausencia categórica=${ausenciaCategorica}`
+          '/privacidad distingue el estado actual de AdSense del consentimiento y las cookies si se activa',
+          adSenseInactivo && consentimientoAntes && cookiesSiSeActiva && !ausenciaCategorica,
+          `AdSense inactivo=${adSenseInactivo} · aviso antes de activar=${consentimientoAntes} · cookies si se activa=${cookiesSiSeActiva} · ausencia categórica=${ausenciaCategorica}`
         );
         comprobar(
           'y enlaza a la política de publicidad de Google',
