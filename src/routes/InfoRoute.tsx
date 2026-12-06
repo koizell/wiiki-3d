@@ -106,6 +106,69 @@ const PAGINAS: Record<
         ),
       },
       {
+        titulo: 'Del G-code al coste: prueba el analizador',
+        cuerpo: (
+          <div id="ejemplo-analizador" tabIndex={-1}>
+            <p>
+              ¿Por qué puede aparecer el tiempo estimado aunque Taller no pueda calcular
+              el coste? Compara dos archivos sintéticos de wiiki-3d que imitan los
+              comentarios de PrusaSlicer. <strong>No son para imprimir:</strong> sólo
+              contienen comentarios, así que el visor no tiene movimientos que dibujar.
+            </p>
+            <ul>
+              <li>
+                <a href="/ejemplos/analizador-sintetico-con-gramos.gcode" download>
+                  Descargar ejemplo con gramos (.gcode)
+                </a>
+              </li>
+              <li>
+                <a href="/ejemplos/analizador-sintetico-sin-gramos.gcode" download>
+                  Descargar ejemplo sin gramos (.gcode)
+                </a>
+              </li>
+            </ul>
+            <ol>
+              <li>
+                <strong>Lee los metadatos.</strong>{' '}
+                <Link to="/">Abre el analizador en Inicio</Link> y carga el ejemplo con gramos.
+                Si no hay ningún archivo abierto, pulsa <strong>Seleccionar Archivo</strong>;
+                si ya tienes uno abierto, pulsa <strong>Subir Archivo</strong> en la barra superior.
+                En «Metadatos de impresión» verás
+                PrusaSlicer (por la firma simulada), PLA, 210 °C en el hotend, 60 °C en
+                la cama, <code>0.2 mm</code> de altura de capa y <strong>1 h 30 min</strong>{' '}
+                de tiempo estimado. La fila «Filamento» muestra <strong>37.5 g</strong>:
+                el valor viene de <code>; filament used [g] = 37.5</code>.
+              </li>
+              <li>
+                <strong>Comprueba la cuenta en Taller.</strong> Pulsa «Calcular el coste
+                de filamento» en el resultado y escribe <strong>24</strong> en «Precio
+                del filamento (€/kg)». Taller muestra <strong>0,90 €</strong>. Para
+                comprobarlo por tu cuenta, convierte 37,5 g en 0,0375 kg y multiplica
+                por 24 €/kg. La cifra sólo cubre el filamento; quedan fuera la
+                electricidad, la máquina y la mano de obra.
+              </li>
+              <li>
+                <strong>Compara qué pasa cuando falta un dato.</strong> Vuelve a Inicio
+                con el primer archivo abierto y usa <strong>Subir Archivo</strong> en la barra
+                superior para elegir el ejemplo sin gramos. Sólo se ha quitado el
+                comentario de los gramos: sigues viendo el mismo tiempo y los
+                mismos ajustes, pero «Filamento» muestra <strong>—</strong> y Taller
+                explica que no puede calcular el coste. El guion indica que no hay un
+                valor disponible; interpretarlo como 0 g daría un coste de 0 € sin base.
+              </li>
+            </ol>
+            <p>
+              Con un archivo real, trata el tiempo y el consumo como estimaciones del
+              laminado. Los valores del panel no miden lo que ocurre en la impresora.
+              Si faltan los gramos, comprueba el consumo en el resumen del programa con
+              el que exportaste el archivo. La{' '}
+              <Link to="/wiki/slicer/">guía del slicer</Link> explica de dónde salen
+              los datos y cómo revisar lo que se exportó.
+            </p>
+          </div>
+        ),
+      },
+      {
         titulo: 'Qué hace con tu archivo',
         cuerpo: (
           <p>
@@ -772,6 +835,11 @@ const PAGINAS: Record<
   },
 };
 
+const FECHAS_REVISION: Partial<Record<keyof typeof PAGINAS, string>> = {
+  'acerca-de': '2026-12-05',
+  privacidad: '2026-12-03',
+};
+
 export default function InfoRoute({ pagina }: { pagina: keyof typeof PAGINAS }) {
   const { titulo, resumen, secciones } = PAGINAS[pagina];
 
@@ -779,7 +847,7 @@ export default function InfoRoute({ pagina }: { pagina: keyof typeof PAGINAS }) 
     <PaginaConfianza
       titulo={titulo}
       resumen={resumen}
-      fechaRevision={pagina === 'privacidad' ? '2026-12-03' : FECHA_REVISION}
+      fechaRevision={FECHAS_REVISION[pagina] ?? FECHA_REVISION}
       secciones={secciones}
     />
   );

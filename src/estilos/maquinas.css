@@ -432,7 +432,6 @@
 .maquina-ilustracion { width: 100%; height: auto; align-self: start; }
 .maquina-ficha { min-width: 0; overflow-wrap: anywhere; }
 .maquina-ficha h2 { font-size: var(--h2); margin-bottom: 0.2rem; }
-.maquina-precio { color: var(--accent-text); font-weight: 700; font-size: var(--texto-sm); margin-bottom: 0.5rem; }
 .maquina-veredicto { font-size: var(--texto-sm); padding: 0.4rem 0.6rem; border-radius: var(--radio-sm); margin-bottom: 0.8rem; }
 .maquina-veredicto--ok { background: rgb(74 222 128 / 0.12); color: var(--success); }
 .maquina-veredicto--aviso { background: rgb(251 146 60 / 0.14); color: var(--warning); }

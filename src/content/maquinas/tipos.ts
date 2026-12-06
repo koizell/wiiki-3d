@@ -48,8 +48,6 @@ export interface Maquina {
   color: number;
   /** Color de acento (pantalla, tirador, logos) en la ilustración. */
   acento: number;
-  /** Precio de referencia en texto, para la ficha. No es una recomendación. */
-  precioRef: string;
   /** Dimensiones exteriores en cm. `null` = pendiente de fichar. */
   dims: [number, number, number] | null;
   /** Volumen útil en mm (X × Y × Z). */
