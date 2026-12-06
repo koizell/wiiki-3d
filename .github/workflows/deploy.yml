@@ -132,6 +132,9 @@ jobs:
       - name: Verificar E2E
         run: npm run verify:e2e
 
+      - name: Verificar el ejemplo del analizador
+        run: node scripts/verify/ejemplo-analizador.mjs
+
       - name: Verificar analítica
         run: npm run verify:analitica
 

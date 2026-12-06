@@ -52,17 +52,17 @@ const vite = await createServer({
         return `${code}\nexport { FueraDeAlcance as PruebaFuera };`;
       }
       if (id === `${root}src/routes/MaquinasRoute.tsx`) {
-        return `${code}\nexport { FilaCampo as PruebaFila };`;
+      return `${code}\nexport { FilaCampo as PruebaFila, Veredicto as PruebaVeredicto };`;
       }
     },
   }],
 });
 
 try {
-  const { default: Maquinas, PruebaFila } = await vite.ssrLoadModule('/src/routes/MaquinasRoute.tsx');
+  const { default: Maquinas, PruebaFila, PruebaVeredicto } = await vite.ssrLoadModule('/src/routes/MaquinasRoute.tsx');
   const { default: Info } = await vite.ssrLoadModule('/src/routes/InfoRoute.tsx');
   const { PruebaFuera } = await vite.ssrLoadModule('/src/routes/GuiaRoute.tsx');
-  const { MAQUINAS } = await vite.ssrLoadModule('/src/content/maquinas/catalogo.ts');
+  const { MAQUINAS, filamentoPorId } = await vite.ssrLoadModule('/src/content/maquinas/catalogo.ts');
   const { GUIAS } = await vite.ssrLoadModule('/src/lib/guias.ts');
   const ad5x = MAQUINAS.find((m) => m.modelo === 'AD5X');
   assert.ok(ad5x, 'El catálogo real incluye AD5X');
@@ -70,6 +70,26 @@ try {
   const ficha = catalogo.match(/<article class="maquina">[\s\S]*?<\/article>/g)
     .find((html) => html.includes(`<h2>${ad5x.marca} ${ad5x.modelo}</h2>`));
   assert.ok(ficha, 'SSR incluye la ficha AD5X');
+
+  comprobar('catálogo: publica el alcance y evita precios sin fuente o fichas supuestamente completas', () => {
+    assert.match(texto(catalogo), /La comparación revisa el límite de la boquilla y el cerramiento/);
+    assert.match(texto(catalogo), /Bambu Lab A1 declara una boquilla de hasta 300 °C, pero su fabricante no recomienda ABS ni ASA/);
+    assert.match(catalogo, /href="https:\/\/bambulab\.com\/en\/a1\/tech-specs"[^>]*>su fabricante no recomienda ABS ni ASA/);
+    assert.doesNotMatch(catalogo, /maquina-precio|Ficha completa/i);
+    assert.match(ficha, /https:\/\/www\.flashforge\.com\/products\/flashforge-ad5x-3d-printer/);
+  });
+  comprobar('catálogo: al comparar ABS o ASA, la A1 enlaza la recomendación sin afirmar incompatibilidad', () => {
+    const a1 = MAQUINAS.find((m) => m.slug === 'bambu-a1');
+    assert.ok(a1);
+    const veredicto = (id) => render(PruebaVeredicto, { maquina: a1, filamento: filamentoPorId(id), exportEstatico: false });
+    for (const material of ['ABS', 'ASA']) {
+      const html = veredicto(`${material.toLowerCase()}-gen`);
+      assert.match(texto(html), new RegExp(`Bambu Lab no recomienda ${material} para la A1`));
+      assert.match(html, /href="https:\/\/bambulab\.com\/en\/a1\/tech-specs"/);
+      assert.doesNotMatch(html, /incompatible|imposible/i);
+    }
+    assert.doesNotMatch(veredicto('pla-gen'), /Bambu Lab no recomienda/);
+  });
 
   comprobar('AD5X: familia pendiente visible sin afirmar CoreXY cerrada', () => {
     assert.equal(ad5x.origen.familia, 'P');

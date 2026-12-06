@@ -6,6 +6,8 @@ import { CAMPOS_CLAVE, CAMPOS_FICHA, TEXTO_ORIGEN } from '../content/maquinas/ti
 import type { Familia, Maquina } from '../content/maquinas/tipos';
 import { estadoFilamento, rizaria } from '../lib/maquinas';
 
+const FICHA_A1 = 'https://bambulab.com/en/a1/tech-specs';
+
 /**
  * El catálogo de impresoras: qué es cada modelo y cómo se comporta con un
  * filamento.
@@ -125,7 +127,7 @@ function Veredicto({ maquina, filamento, exportEstatico }: { maquina: Maquina; f
     ? 'Utiliza resina líquida, no filamento.'
     : !filamento
       ? exportEstatico
-        ? 'Ficha completa. Compararla con un filamento necesita JavaScript.'
+        ? 'Consulta las especificaciones y sus fuentes.'
         : 'Selecciona un filamento para comparar los datos de la ficha.'
       : r.estado === 'camara-desconocida'
         ? `${filamento.familia} pide cámara cerrada y el cerramiento de esta máquina no está verificado. No se puede determinar con lo que hay.`
@@ -137,6 +139,14 @@ function Veredicto({ maquina, filamento, exportEstatico }: { maquina: Maquina; f
   return (
     <p className={`maquina-veredicto maquina-veredicto--${clase}`}>
       {texto}
+      {maquina.slug === 'bambu-a1' && (filamento?.familia === 'ABS' || filamento?.familia === 'ASA') && (
+        <>
+          {' '}
+          <a href={FICHA_A1} target="_blank" rel="noreferrer">
+            Bambu Lab no recomienda {filamento.familia} para la A1.
+          </a>
+        </>
+      )}
       {revisarCamara && (
         <>
           {' '}
@@ -192,6 +202,11 @@ export default function MaquinasRoute({ exportEstatico = false }: { exportEstati
         </nav>
         <h1>Catálogo de impresoras 3D</h1>
         <p>{MAQUINAS.length} modelos: consulta su ficha y compara los datos con un filamento.</p>
+        <p>
+          La comparación revisa el límite de la boquilla y el cerramiento. Que
+          no aparezcan avisos no confirma que la impresora sea compatible con ese
+          filamento ni sustituye su perfil recomendado.
+        </p>
         <details className="maquinas-alcance">
           <summary>Alcance de los datos y los dibujos</summary>
         <p>
@@ -202,6 +217,12 @@ export default function MaquinasRoute({ exportEstatico = false }: { exportEstati
           los datos disponibles. Las ilustraciones son esquemas por familia con
           los rasgos que sus fuentes afirman, no reproducciones exactas de cada
           modelo ni simulaciones del resultado.
+        </p>
+        <p>
+          Por ejemplo, la Bambu Lab A1 declara una boquilla de hasta 300 °C,
+          pero <a href={FICHA_A1} target="_blank" rel="noreferrer">su fabricante no recomienda ABS ni ASA</a>.
+          Comprueba primero el material en la ficha del fabricante; después
+          compara el rango del perfil con los límites de la máquina.
         </p>
         </details>
       </header>
@@ -244,7 +265,7 @@ export default function MaquinasRoute({ exportEstatico = false }: { exportEstati
         {exportEstatico && (
           <p className="maquinas-estatico">
             Comparar con un filamento y pausar la animación necesitan JavaScript.
-            Las fichas y las ilustraciones se leen completas sin él.
+            Los datos disponibles, sus fuentes y las ilustraciones se pueden consultar sin él.
           </p>
         )}
       </div>
@@ -257,7 +278,6 @@ export default function MaquinasRoute({ exportEstatico = false }: { exportEstati
               <h2>
                 {m.marca} {m.modelo}
               </h2>
-              <p className="maquina-precio">{m.precioRef}</p>
               <Veredicto maquina={m} filamento={filamento} exportEstatico={exportEstatico} />
               <dl className="maquina-campos">
                 {CAMPOS_CLAVE.map((campo) => (

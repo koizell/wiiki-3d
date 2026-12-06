@@ -290,7 +290,7 @@ for (const m of MAQUINAS) {
  */
 const cama = (vol) => ({
   slug: 'cama-de-prueba', marca: 'Cama', modelo: 'de prueba', familia: 'corexy-cerrada',
-  cerrada: true, color: 0, acento: 0, precioRef: '', dims: null, vol,
+  cerrada: true, color: 0, acento: 0, dims: null, vol,
   velMax: null, tNozMax: null, tCamaMax: null, extrusor: null, boquilla: '0,4 mm',
   nivelacion: null, sensorFilamento: false, origen: {}, fuentes: [],
 });

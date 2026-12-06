@@ -327,9 +327,11 @@ function UploadRoute() {
                 No se ha podido dibujar la trayectoria: {trayectoriaSuelta.mensaje}
               </p>
             )}
-            {trayectoriaSuelta.fase === "lista" && (
+            {trayectoriaSuelta.fase === "lista" && (trayectoriaSuelta.trayectoria.movimientos === 0 ? (
+              <p className="archivo-nota">No se encontraron movimientos para dibujar.</p>
+            ) : (
               <VisorTrayectoria trayectoria={trayectoriaSuelta.trayectoria} />
-            )}
+            ))}
           </>
         )}
 

@@ -423,6 +423,12 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
             </p>
           </li>
         </ol>
+        <p>
+          <Link to="/acerca-de/">
+            Prueba el analizador con dos archivos de ejemplo
+          </Link>
+          {' '}y compara qué cambia cuando faltan los gramos de filamento.
+        </p>
       </section>
 
       <section className="inicio-referencia" aria-labelledby="inicio-referencia-titulo">
