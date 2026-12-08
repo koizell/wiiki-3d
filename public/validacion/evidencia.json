@@ -1,0 +1,85 @@
+{
+  "$schema": "https://wiiki-3d.com/schemas/validacion.json",
+  "impresoras": [
+    { "slug": "bambu-a1", "nombre": "Bambu Lab A1", "firmware": "", "modificaciones": [] },
+    { "slug": "prusa-mk4s", "nombre": "Prusa MK4S", "firmware": "", "modificaciones": [] }
+  ],
+  "filamentos": [
+    { "marca": "", "modelo": "", "familia": "PLA", "lote": "", "secado": false },
+    { "marca": "", "modelo": "", "familia": "PETG", "lote": "", "secado": false },
+    { "marca": "", "modelo": "", "familia": "ABS", "lote": "", "secado": false }
+  ],
+  "casosReales": [
+    {
+      "id": "caso-001",
+      "entrada": {
+        "material": "",
+        "modelo": "",
+        "sintomaReportado": "",
+        "gcodeHash": ""
+      },
+      "analisis": {
+        "materialDetectado": "",
+        "temperaturaCama": null,
+        "temperaturaHotend": null,
+        "alturaCapa": null,
+        "indiceRiesgo": 0,
+        "guiasSugeridas": []
+      },
+      "resultado": {
+        "exito": false,
+        "descripcion": "",
+        "fotoUrls": [],
+        "notas": ""
+      },
+      "metadata": {
+        "fecha": "2025-01-01",
+        "impresora": "",
+        "filamento": { "marca": "", "modelo": "", "lote": "" },
+        "slicer": "",
+        "versionApp": "0.0.0"
+      }
+    }
+  ],
+  "matriz": [
+    { "condicionReal": "", "predicho": "", "cuenta": 0 }
+  ],
+  "pruebasImpresion": [
+    {
+      "id": "",
+      "titulo": "",
+      "queSeImprime": "",
+      "ajustes": {
+        "material": "",
+        "temperaturaCama": 0,
+        "temperaturaHotend": 0,
+        "alturaCapa": 0,
+        "velocidad": 0,
+        "ventilador": 0,
+        "otros": ""
+      },
+      "observacion": {
+        "que": "",
+        "criterioExito": ""
+      },
+      "resultados": [
+        {
+          "exito": false,
+          "fotoUrls": [],
+          "notas": "",
+          "mediciones": {}
+        }
+      ],
+      "fuente": "",
+      "alcance": ""
+    }
+  ],
+  "resumen": {
+    "totalImpresoras": 0,
+    "totalFilamentos": 0,
+    "totalCasosReales": 0,
+    "totalPruebas": 0,
+    "tasaAciertoGlobal": 0,
+    "ultimaActualizacion": "2025-01-01"
+  }
+}

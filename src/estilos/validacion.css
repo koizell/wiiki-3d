@@ -1,0 +1,178 @@
+/* Estilos para /validacion/ — sigue variables de src/index.css */
+
+.validacion {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.validacion-resumen-titulo {
+  font-size: var(--texto-lg);
+  line-height: 1.7;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+}
+
+.validacion-tasa {
+  font-size: var(--texto-base);
+  color: var(--accent-text);
+  margin-bottom: 0.5rem;
+}
+
+.validacion-fecha {
+  font-size: var(--texto-sm);
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+}
+
+/* Tabla de contenidos */
+.validacion-toc {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radio-lg);
+}
+.validacion-toc h2 {
+  font-size: var(--h3);
+  margin-bottom: 0.35rem;
+}
+.validacion-toc ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+.validacion-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.1rem;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+.validacion-toc a:hover { text-decoration: underline; }
+
+/* Secciones */
+.validacion section {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.validacion section:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
+.validacion h2 { font-size: var(--h2); margin-bottom: 0.75rem; }
+.validacion h3 { font-size: var(--h3); margin: 1.25rem 0 0.5rem; }
+
+/* Matriz de validación */
+.validacion-matriz-intro,
+.validacion-casos-intro,
+.validacion-pruebas-intro {
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+  font-size: var(--texto-base);
+}
+.validacion-tabla-scroll { overflow-x: auto; margin: 1rem 0; }
+.validacion-matriz {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--texto-base);
+}
+.validacion-matriz th,
+.validacion-matriz td {
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+.validacion-matriz th {
+  background: var(--bg-panel);
+  font-weight: 600;
+}
+.validacion-matriz-casos { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.validacion-matriz-nota { font-size: var(--texto-sm); color: var(--text-secondary); margin-top: 0.5rem; }
+
+/* Casos reales */
+.validacion-casos-lista { list-style: none; padding: 0; margin: 0; }
+.validacion-caso {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radio-lg);
+}
+.validacion-caso h3 { font-size: var(--h3); margin: 0 0 0.75rem; }
+.validacion-caso-flujo { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; }
+.validacion-caso-flujo dt { font-weight: 600; color: var(--text-secondary); font-size: var(--texto-sm); }
+.validacion-caso-flujo dd { margin: 0; line-height: 1.6; }
+.validacion-guia-link {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radio-sm);
+  font-size: var(--texto-sm);
+  margin: 0 0.2rem;
+  text-decoration: none;
+}
+.validacion-guia-link:hover { filter: brightness(1.1); }
+.validacion-exito { color: var(--exito); }
+.validacion-fallo { color: var(--error); }
+.validacion-caso-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: var(--texto-sm);
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.validacion-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
+.validacion-fotos img {
+  width: 100%; height: auto; border-radius: var(--radio-md);
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+/* Pruebas de impresión */
+.validacion-pruebas-lista { list-style: none; padding: 0; margin: 0; }
+.validacion-prueba {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radio-lg);
+}
+.validacion-prueba h3 { margin: 0 0 0.5rem; }
+.validacion-prueba p { margin: 0.35rem 0; }
+.validacion-prueba-ajustes { display: grid; gap: 0.35rem; margin: 0.75rem 0; font-size: var(--texto-sm); }
+.validacion-prueba-ajustes dt { font-weight: 600; }
+.validacion-prueba-resultados { list-style: none; padding: 0; margin: 0.75rem 0 0; }
+.validacion-prueba-resultados li { padding: 0.5rem; margin-bottom: 0.35rem; border-radius: var(--radio-sm); }
+.validacion-prueba-resultados .validacion-exito { background: color-mix(in srgb, var(--exito) 12%, transparent); border: 1px solid var(--exito); }
+.validacion-prueba-resultados .validacion-fallo { background: color-mix(in srgb, var(--error) 12%, transparent); border: 1px solid var(--error); }
+.validacion-mediciones { font-size: var(--texto-sm); color: var(--text-secondary); margin-left: 0.5rem; }
+
+/* Configuración probada */
+.validacion-impresoras,
+.validacion-filamentos {
+  list-style: none; padding: 0; margin: 0.5rem 0 1.5rem; display: grid; gap: 0.35rem;
+}
+.validacion-impresoras li,
+.validacion-filamentos li {
+  padding: 0.5rem; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radio-md);
+}
+
+/* Limitaciones */
+.validacion-limitaciones { list-style: disc; padding-left: 1.5rem; margin: 1rem 0; }
+.validacion-limitaciones li { margin-bottom: 0.5rem; line-height: 1.7; }
+.validacion-limitaciones strong { color: var(--text-primary); }
+.validacion-contacto { margin-top: 1.5rem; color: var(--text-secondary); }
+
+/* Scroll de tabla en móvil */
+.validacion-tabla-scroll { -webkit-overflow-scrolling: touch; }
+
+/* Exportación estática: sin JS, las fotos no lazy-load; quitar loading */
+@media (prefers-reduced-motion: reduce) {
+  .validacion-fotos img { loading: eager; }
+}

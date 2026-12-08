@@ -1,0 +1,175 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://wiiki-3d.com/schemas/validacion.json",
+  "title": "Evidencia de validación wiiki-3d",
+  "type": "object",
+  "required": ["impresoras", "filamentos", "casosReales", "matriz", "pruebasImpresion", "resumen"],
+  "properties": {
+    "impresoras": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["slug", "nombre"],
+        "properties": {
+          "slug": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+          "nombre": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+          "firmware": { "type": "string" },
+          "modificaciones": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "filamentos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["marca", "modelo", "familia"],
+        "properties": {
+          "marca": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+          "modelo": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+          "familia": { "type": "string", "enum": ["PLA", "PETG", "ABS", "ASA", "TPU", "PC", "PA"] },
+          "lote": { "type": "string" },
+          "secado": { "type": "boolean" }
+        }
+      }
+    },
+    "casosReales": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "entrada", "analisis", "resultado", "metadata"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+          "entrada": {
+            "type": "object",
+            "required": ["material", "sintomaReportado"],
+            "properties": {
+              "material": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+              "modelo": { "type": "string" },
+              "sintomaReportado": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+              "gcodeHash": { "type": "string" }
+            }
+          },
+          "analisis": {
+            "type": "object",
+            "required": ["materialDetectado", "guiasSugeridas"],
+            "properties": {
+              "materialDetectado": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+              "temperaturaCama": { "type": ["number", "null"] },
+              "temperaturaHotend": { "type": ["number", "null"] },
+              "alturaCapa": { "type": ["number", "null"] },
+              "indiceRiesgo": { "type": "number" },
+              "guiasSugeridas": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "resultado": {
+            "type": "object",
+            "required": ["exito", "descripcion"],
+            "properties": {
+              "exito": { "type": "boolean" },
+              "descripcion": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+              "fotoUrls": { "type": "array", "items": { "type": "string" } },
+              "notas": { "type": "string" }
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "required": ["fecha", "impresora", "filamento", "slicer", "versionApp"],
+            "properties": {
+              "fecha": { "type": "string", "format": "date" },
+              "impresora": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+              "filamento": {
+                "type": "object",
+                "required": ["marca", "modelo"],
+                "properties": {
+                  "marca": { "type": "string", "minLength": 1 },
+                  "modelo": { "type": "string", "minLength": 1 },
+                  "lote": { "type": "string" }
+                }
+              },
+              "slicer": { "type": "string", "minLength": 1 },
+              "versionApp": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "matriz": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["condicionReal", "predicho", "cuenta"],
+        "properties": {
+          "condicionReal": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+          "predicho": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+          "cuenta": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "pruebasImpresion": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "titulo", "queSeImprime", "ajustes", "observacion", "resultados", "fuente", "alcance"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+          "titulo": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+          "queSeImprime": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+          "ajustes": {
+            "type": "object",
+            "required": ["material", "temperaturaCama", "temperaturaHotend", "alturaCapa", "velocidad", "ventilador"],
+            "properties": {
+              "material": { "type": "string" },
+              "temperaturaCama": { "type": "number" },
+              "temperaturaHotend": { "type": "number" },
+              "alturaCapa": { "type": "number" },
+              "velocidad": { "type": "number" },
+              "ventilador": { "type": "number" },
+              "otros": { "type": "string" }
+            }
+          },
+          "observacion": {
+            "type": "object",
+            "required": ["que", "criterioExito"],
+            "properties": {
+              "que": { "type": "string", "minLength": 1 },
+              "criterioExito": { "type": "string", "minLength": 1 }
+            }
+          },
+          "resultados": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["exito", "fotoUrls", "notas"],
+              "properties": {
+                "exito": { "type": "boolean" },
+                "fotoUrls": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                "notas": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+                "mediciones": { "type": "object", "additionalProperties": { "type": "number" } }
+              }
+            }
+          },
+          "fuente": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" },
+          "alcance": { "type": "string", "minLength": 1, "pattern": "^(?!^(todo|ejemplo|placeholder|pendiente)$).+" }
+        }
+      }
+    },
+    "resumen": {
+      "type": "object",
+      "required": ["totalImpresoras", "totalFilamentos", "totalCasosReales", "totalPruebas", "ultimaActualizacion"],
+      "properties": {
+        "totalImpresoras": { "type": "integer", "minimum": 0 },
+        "totalFilamentos": { "type": "integer", "minimum": 0 },
+        "totalCasosReales": { "type": "integer", "minimum": 0 },
+        "totalPruebas": { "type": "integer", "minimum": 0 },
+        "tasaAciertoGlobal": { "type": "number", "minimum": 0, "maximum": 100 },
+        "ultimaActualizacion": { "type": "string", "format": "date" }
+      }
+    }
+  }
+}
