@@ -15,6 +15,7 @@ import WikiIndexRoute from '../routes/WikiIndexRoute';
 import GuiaRoute from '../routes/GuiaRoute';
 import InfoRoute from '../routes/InfoRoute';
 import MaquinasRoute from '../routes/MaquinasRoute';
+import ValidacionRoute from '../routes/ValidacionRoute';
 import Inicio from '../components/Inicio';
 import SiteFooter from '../components/SiteFooter';
 import { AnalysisProvider } from '../state/AnalysisContext';
@@ -249,6 +250,7 @@ export function paginasEstaticas(): { seo: SeoPagina; html: string }[] {
     SEO_PAGINAS['/metodologia'],
     SEO_PAGINAS['/terminos'],
     SEO_PAGINAS['/maquinas'],
+    SEO_PAGINAS['/validacion'],
     ...GUIAS.map(seoGuia),
   ];
   return paginas.map((seo) => ({
@@ -270,6 +272,7 @@ export function paginasEstaticas(): { seo: SeoPagina; html: string }[] {
                 <Route path="/metodologia" element={<InfoRoute pagina="metodologia" />} />
                 <Route path="/terminos" element={<InfoRoute pagina="terminos" />} />
                 <Route path="/maquinas" element={<MaquinasRoute exportEstatico />} />
+                <Route path="/validacion" element={<ValidacionRoute exportEstatico />} />
               </Routes>
             </Pagina>
           </MemoryRouter>

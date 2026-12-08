@@ -60,6 +60,10 @@ export const SEO_PAGINAS: Record<string, SeoPagina> = {
     path: '/maquinas/', title: 'Catálogo de impresoras 3D comparadas | wiiki-3d',
     description: 'Catálogo de ocho impresoras 3D habituales con el origen de cada cifra —fabricante, terceros o pendiente de fichar—. Elige un filamento y ve compatibilidad, cámara y warping.',
   },
+  '/validacion': {
+    path: '/validacion/', title: 'Validación real del analizador: pruebas, casos y matriz de aciertos | wiiki-3d',
+    description: 'Evidencia de primera parte: matriz de validación del analizador de G-code, casos reales con fotos, torres de temperatura y pruebas de impresión en impresoras y filamentos concretos. Sin promesas, solo datos.',
+  },
   '/historial': {
     path: '/historial/', title: 'Historial local de análisis | wiiki-3d',
     description: 'Consulta y elimina los análisis guardados en este navegador. Los archivos completos no se almacenan ni se sincronizan entre dispositivos.', noindex: true,
