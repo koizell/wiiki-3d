@@ -180,7 +180,7 @@ comprobar('ningún <iframe> en el HTML exportado', () => {
 const { GUIAS } = await import(join(src, 'lib/guias.ts'));
 
 const ficherosGuia = readdirSync(join(src, 'content/guias'))
-  .filter((n) => n.endsWith('.ts') && !['tipos.ts', 'autor.ts'].includes(n))
+  .filter((n) => n.endsWith('.ts') && !['tipos.ts', 'autor.ts', 'clusters.ts', 'registro-ligero.ts'].includes(n))
   .map((n) => n.replace(/\.ts$/, ''));
 
 const registro = readFileSync(join(src, 'lib/guias.ts'), 'utf8');

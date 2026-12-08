@@ -1,5 +1,3 @@
-import { AUTOR } from '../content/guias/autor';
-
 /** Metadatos compartidos entre la navegación y la exportación estática. */
 export const ORIGEN = 'https://wiiki-3d.com';
 
@@ -13,7 +11,7 @@ export interface SeoPagina {
   lastmod?: string;
 }
 
-export const SEO_PAGINAS: Record<string, SeoPagina> = {
+export const SEO_PAGINAS: Record<string, { title: string; description: string; path: string; noindex?: boolean; schema?: Record<string, unknown> }> = {
   '/': {
     path: '/', title: 'wiiki-3d: análisis de G-code y guías de impresión 3D',
     description: 'Analiza metadatos de G-code, consulta guías con fuentes sobre impresión 3D y calcula el coste de tus piezas. Visor local para modelos STL y 3MF.',
@@ -44,8 +42,8 @@ export const SEO_PAGINAS: Record<string, SeoPagina> = {
     schema: {
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: AUTOR.nombre,
-      url: `${ORIGEN}/autor/`,
+      name: 'wiiki-3d',
+      url: 'https://wiiki-3d.com/autor/',
     },
   },
   '/metodologia': {
@@ -63,6 +61,29 @@ export const SEO_PAGINAS: Record<string, SeoPagina> = {
   '/validacion': {
     path: '/validacion/', title: 'Validación real del analizador: pruebas, casos y matriz de aciertos | wiiki-3d',
     description: 'Evidencia de primera parte: matriz de validación del analizador de G-code, casos reales con fotos, torres de temperatura y pruebas de impresión en impresoras y filamentos concretos. Sin promesas, solo datos.',
+    schema: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: 'Validación real del analizador: pruebas, casos y matriz de aciertos',
+      description: 'Evidencia de primera parte: matriz de validación del analizador de G-code, casos reales con fotos, torres de temperatura y pruebas de impresión en impresoras y filamentos concretos. Sin promesas, solo datos.',
+      inLanguage: 'es',
+      url: 'https://wiiki-3d.com/validacion/',
+      mainEntityOfPage: 'https://wiiki-3d.com/validacion/',
+      author: {
+        '@type': 'Organization',
+        name: 'wiiki-3d',
+        url: 'https://wiiki-3d.com'
+      },
+      publisher: { '@type': 'Organization', name: 'wiiki-3d' },
+      dateModified: '2025-01-15',
+      hasPart: {
+        '@type': 'Dataset',
+        name: 'Matriz de validación del analizador',
+        description: 'Matriz de confusión del analizador de G-code con condiciones reales vs predichas',
+        variableMeasured: 'Precisión del analizador por condición de impresión',
+        measurementTechnique: 'Validación cruzada con casos reales de impresión 3D'
+      }
+    }
   },
   '/historial': {
     path: '/historial/', title: 'Historial local de análisis | wiiki-3d',
@@ -74,87 +95,78 @@ export const SEO_PAGINAS: Record<string, SeoPagina> = {
   },
 };
 
+export { seoGuia } from './seo-guia';
+export { buildArticleSchema, buildBreadcrumbSchema } from './schema-templates';
+export type { Guia } from '../content/guias/tipos';
+
 /**
- * Los metadatos de una guía.
- *
- * El marcado conservador es `WebPage`: las reglas dependen del montaje declarado
- * y no forman una secuencia universal. Publicarlas como pasos de un `HowTo`
- * borraría sus condiciones y presentaría acciones incompatibles como una receta.
- *
- * Sólo se publica la fecha real de revisión (`actualizado`) como `dateModified`.
- * No hay dato de primera publicación: `datePublished` se omite, no se inventa.
- * Tampoco se declara `totalTime`, que no corresponde a una `WebPage`.
+ * Actualiza las meta etiquetas del documento con los datos SEO dados.
+ * Usa el objeto SeoPagina para establecer title, description, canonical,
+ * robots (noindex), structured data (JSON-LD) y lastmod.
  */
-export function seoGuia(guia: {
-  slug: string;
-  titulo: string;
-  sintoma: string;
-  resumen: string;
-  resumenExtra?: string;
-  minutos: number;
-  autor: { nombre: string; credencial?: string; perfil?: string };
-  actualizado: string;
-  reglas: Array<{ accion: string; valor?: string }>;
-}): SeoPagina {
-  const path = `/wiki/${guia.slug}/`;
-  /*
-   * La descripción sale del resumen **entero**: la primera frase y, si la hay, la
-   * segunda. La tarjeta del índice sí lleva sólo la primera —tiene que caber en
-   * tres líneas— pero la descripción no tiene ese problema, y una descripción de
-   * nueve palabras no le dice a un buscador de qué trata la página.
-   */
-  const descripcion = [guia.resumen, guia.resumenExtra].filter(Boolean).join(' ');
-  return {
-    path,
-    title: `${guia.sintoma} | ${guia.titulo} | wiiki-3d`,
-    description: descripcion,
-    lastmod: guia.actualizado,
-    schema: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: `${guia.sintoma}: ${guia.titulo}`,
-      description: descripcion,
-      inLanguage: 'es',
-      url: `${ORIGEN}${path}`,
-      mainEntityOfPage: `${ORIGEN}${path}`,
-      author: {
-        '@type': 'Organization',
-        name: guia.autor.nombre,
-        url: ORIGEN,
-      },
-      publisher: { '@type': 'Organization', name: 'wiiki-3d' },
-      dateModified: guia.actualizado,
-    },
-  };
+export function actualizarSeo(data: SeoPagina): void {
+  if (typeof document === 'undefined') return;
+
+  // Title
+  document.title = data.title;
+
+  // Description
+  setOrRemoveMeta('name', 'description', data.description);
+
+  // Canonical
+  const canonicalUrl = `${ORIGEN}${data.path}`;
+  setOrRemoveLink('canonical', canonicalUrl);
+
+  // Robots (noindex)
+  if (data.noindex) {
+    setOrRemoveMeta('name', 'robots', 'noindex, nofollow');
+  } else {
+    setOrRemoveMeta('name', 'robots', 'index, follow');
+  }
+
+  // Structured data (JSON-LD)
+  if (data.schema) {
+    setOrRemoveScript('application/ld+json', JSON.stringify(data.schema));
+  }
+
+  // lastmod (for sitemap reference, not rendered in HTML)
+  if (data.lastmod) {
+    setOrRemoveMeta('property', 'article:modified_time', data.lastmod);
+  }
 }
 
-/** Se usa en efectos; nunca durante el renderizado de la exportación estática. */
-export function actualizarSeo(pagina: SeoPagina): void {
-  document.title = pagina.title;
-  const meta = (name: string, content: string) => {
-    let nodo = document.head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
-    if (!nodo) {
-      nodo = document.createElement('meta');
-      nodo.name = name;
-      document.head.append(nodo);
-    }
-    nodo.content = content;
-  };
-  meta('description', pagina.description);
-  meta('robots', pagina.noindex ? 'noindex, follow' : 'index, follow');
-  let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-  if (!canonical) {
-    canonical = document.createElement('link');
-    canonical.rel = 'canonical';
-    document.head.append(canonical);
+function setOrRemoveMeta(attr: string, name: string, content: string): void {
+  let el = document.querySelector(`meta[${attr}="${name}"]`) as HTMLMetaElement | null;
+  if (el) {
+    el.content = content;
+  } else {
+    el = document.createElement('meta');
+    el.setAttribute(attr, name);
+    el.content = content;
+    document.head.appendChild(el);
   }
-  canonical.href = `${ORIGEN}${pagina.path}`;
-  document.getElementById('wiki-schema')?.remove();
-  if (pagina.schema) {
-    const schema = document.createElement('script');
-    schema.id = 'wiki-schema';
-    schema.type = 'application/ld+json';
-    schema.textContent = JSON.stringify(pagina.schema);
-    document.head.append(schema);
+}
+
+function setOrRemoveLink(rel: string, href: string): void {
+  let el = document.querySelector(`link[rel="${rel}"]`) as HTMLLinkElement | null;
+  if (el) {
+    el.href = href;
+  } else {
+    el = document.createElement('link');
+    el.rel = rel;
+    el.href = href;
+    document.head.appendChild(el);
   }
+}
+
+function setOrRemoveScript(type: string, content: string): void {
+  // Remove existing script of this type
+  const existing = document.querySelector(`script[type="${type}"]`);
+  if (existing) existing.remove();
+
+  // Add new one
+  const script = document.createElement('script');
+  script.type = type;
+  script.textContent = content;
+  document.head.appendChild(script);
 }

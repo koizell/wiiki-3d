@@ -5,6 +5,7 @@ import DibujoSintoma from './DibujoSintoma';
 import { GUIAS, guiaPorSlug } from '../lib/guias';
 import type { Guia } from '../content/guias/tipos';
 import { registrarEvento } from '../lib/analitica';
+import { IconoInicio, IconoTaller, IconoWiki, IconoProyectos } from './NavIconos';
 
 /**
  * Lo que hay en el inicio además de la zona de subida.
@@ -276,18 +277,46 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
             {interactivo ? (
               <button
                 type="button"
-                className="btn-primary inicio-cta"
+                className="btn-primary inicio-cta inicio-cta--principal"
                 onClick={() => document.getElementById('file-upload')?.click()}
               >
-                Analizar mi G-code
+                <span className="inicio-cta-icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </span>
+                <span className="inicio-cta-texto">
+                  <strong>Analizar mi G-code</strong>
+                  <span className="inicio-cta-sub">Extrae material, temps, gramos, tiempo</span>
+                </span>
               </button>
             ) : (
-              <a className="btn-primary inicio-cta" href="#inicio-pasos-titulo">
-                Cómo analiza tu archivo
+              <a className="btn-primary inicio-cta inicio-cta--principal" href="#inicio-pasos-titulo">
+                <span className="inicio-cta-icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 16v-4M12 8h.01"/>
+                  </svg>
+                </span>
+                <span className="inicio-cta-texto">
+                  <strong>Cómo analiza tu archivo</strong>
+                  <span className="inicio-cta-sub">Lee el G-code en tu navegador</span>
+                </span>
               </a>
             )}
-            <Link className="btn-ghost inicio-cta" to="/wiki">
-              Buscar un síntoma
+            <Link className="btn-ghost inicio-cta inicio-cta--secundaria" to="/wiki">
+              <span className="inicio-cta-icono" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="8"/>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+              </span>
+              <span className="inicio-cta-texto">
+                <strong>Buscar un síntoma</strong>
+                <span className="inicio-cta-sub">{GUIAS.length} problemas cubiertos</span>
+              </span>
             </Link>
           </div>
           <p className="inicio-confianza">
@@ -362,31 +391,54 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
       */}
       <nav className="inicio-modulos" aria-label="Otras formas de empezar">
         <Link className="inicio-modulo" to="/taller">
-          <span className="inicio-modulo-titulo">Taller</span>
-          <span className="inicio-modulo-detalle">
-            Calcula el coste de filamento de una pieza con los gramos que ya trae tu
-            G-code.
+          <span className="inicio-modulo-icono" aria-hidden="true">
+            <IconoTaller className="nav-icon" />
           </span>
+          <div className="inicio-modulo-contenido">
+            <span className="inicio-modulo-titulo">Taller</span>
+            <span className="inicio-modulo-detalle">
+              Calcula el coste de filamento con los gramos de tu G-code
+            </span>
+          </div>
+          <span className="inicio-modulo-flecha" aria-hidden="true">→</span>
         </Link>
         <Link className="inicio-modulo" to="/maquinas">
-          <span className="inicio-modulo-titulo">Máquinas</span>
-          <span className="inicio-modulo-detalle">
-            Ocho impresoras con sus datos y de dónde sale cada uno.
+          <span className="inicio-modulo-icono" aria-hidden="true">
+            <IconoWiki className="nav-icon" />
           </span>
+          <div className="inicio-modulo-contenido">
+            <span className="inicio-modulo-titulo">Máquinas</span>
+            <span className="inicio-modulo-detalle">
+              8 impresoras con specs verificados y origen de cada dato
+            </span>
+          </div>
+          <span className="inicio-modulo-flecha" aria-hidden="true">→</span>
         </Link>
         {interactivo ? (
           <Link className="inicio-modulo" to="/historial" reloadDocument>
-            <span className="inicio-modulo-titulo">Historial</span>
-            <span className="inicio-modulo-detalle">
-              Vuelve a consultar los análisis que ya has hecho.
+            <span className="inicio-modulo-icono" aria-hidden="true">
+              <IconoProyectos className="nav-icon" />
             </span>
+            <div className="inicio-modulo-contenido">
+              <span className="inicio-modulo-titulo">Historial</span>
+              <span className="inicio-modulo-detalle">
+                Vuelve a consultar tus análisis guardados
+              </span>
+            </div>
+            <span className="inicio-modulo-flecha" aria-hidden="true">→</span>
           </Link>
         ) : null}
         <Link className="inicio-modulo" to="/metodologia">
-          <span className="inicio-modulo-titulo">Método</span>
-          <span className="inicio-modulo-detalle">
-            Cómo se comprueba cada afirmación y se corrigen los errores.
+          <span className="inicio-modulo-icono" aria-hidden="true">
+            <IconoInicio className="nav-icon" />
           </span>
+          <div className="inicio-modulo-contenido">
+            <span className="inicio-modulo-titulo">Método</span>
+            <span className="inicio-modulo-detalle">
+              Cómo se verifica cada afirmación y se corrigen errores
+            </span>
+          </div>
+          <span className="inicio-modulo-flecha" aria-hidden="true">→</span>
         </Link>
       </nav>
 
