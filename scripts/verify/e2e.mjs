@@ -316,19 +316,18 @@ try {
     await p.waitForURL(/\/taller/);
     await p.waitForTimeout(500);
 
-    // Introducir un precio para que se pinte el coste
-    await p.locator('.taller-input').fill('25');
-    await p.waitForTimeout(300);
-
-    // El coste se pinta
-    const total = p.locator('.taller-total');
-    await total.waitFor({ timeout: 10000 });
+    // El coste se pinta en cuanto llegan los gramos del G-code
+    const total = p.locator('.taller-resultado');
+    await total.getByText('Coste total').waitFor({ timeout: 20000 });
     const textoTotal = await total.innerText();
     assert(/\d/.test(textoTotal), `el coste no se pintó: "${textoTotal}"`);
 
+    // Introducir un precio de venta: la ganancia aparece
+    await p.getByPlaceholder('Ej: 25.00').fill('25');
+    await p.getByText('Ganancia', { exact: true }).waitFor({ timeout: 10000 });
+
     // La aritmética lleva el ÷ 1000
-    const resultado = p.locator('.taller-resultado').innerText();
-    assert((await resultado).includes('÷ 1000'), `la aritmética no lleva ÷ 1000: "${await resultado}"`);
+    assert(textoTotal.includes('÷ 1000'), `la aritmética no lleva ÷ 1000: "${textoTotal}"`);
 
     assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
   });

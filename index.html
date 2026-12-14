@@ -14,6 +14,12 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!--
+      Preconnect a Google Fonts para carga rápida de fuentes nuevas (Space Grotesk,
+      JetBrains Mono). IBM Plex Sans y Plex Mono ya están auto-alojadas en /fuentes/.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!--
       Las fuentes, por adelantado.
 
       La spec de identidad visual (§4) las manda con `font-display: swap` y con un
@@ -26,6 +32,10 @@
       mueve. El `crossorigin` es obligatorio: las fuentes se piden en modo CORS
       aunque se sirvan del mismo origen, y sin él el navegador las descarga dos
       veces y la precarga no sirve de nada.
+
+      Nueva identidad (2025): Space Grotesk (UI/Display), IBM Plex Sans (Cuerpo),
+      JetBrains Mono (Datos). Plex Sans/Mono auto-alojadas; Space Grotesk y
+      JetBrains Mono vía Google Fonts CDN con font-display: swap.
     -->
     <link
       rel="preload"
@@ -34,16 +44,17 @@
       type="font/woff2"
       crossorigin
     />
+    <!-- Space Grotesk y JetBrains Mono: preload desde Google Fonts (woff2) -->
     <link
       rel="preload"
-      href="/fuentes/plex-mono-400.woff2"
+      href="https://fonts.gstatic.com/s/spacegrotesk/v24/6NEs8Fzow_Q3eFxfSeOM0fc.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link
       rel="preload"
-      href="/fuentes/plex-mono-500.woff2"
+      href="https://fonts.gstatic.com/s/jetbrainsmono/v23/tDbY2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8iM.woff2"
       as="font"
       type="font/woff2"
       crossorigin

@@ -53,6 +53,37 @@ export function IconoTaller(props: { className?: string }) {
   );
 }
 
+/** Filamentos: una bobina vista de lado, con el hilo saliendo. */
+export function IconoFilamentos(props: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={props.className} aria-hidden="true" focusable="false">
+      <circle
+        cx="10.5"
+        cy="12"
+        r="7.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <circle
+        cx="10.5"
+        cy="12"
+        r="2.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M16.8 8.2c2.2.2 3.7 1.7 3.7 3.8s-1.5 3.6-3.7 3.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 /** Wiki: un libro abierto. */
 export function IconoWiki(props: { className?: string }) {
   return (

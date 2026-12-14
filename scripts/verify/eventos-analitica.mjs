@@ -349,8 +349,10 @@ try {
     await page.locator('#preflight-maquina').selectOption('bambu-p1s');
     await page.locator('main a[href="/taller"]').first().click();
     await page.waitForURL(/\/taller/);
-    await page.locator('.taller-input').fill('25');
-    await page.locator('.taller-total').waitFor();
+    await page.locator('.taller-pro').waitFor();
+    // El precio de venta del Taller Pro es un NumberInput sin id: su placeholder
+    // es el ancla estable.
+    await page.getByPlaceholder('Ej: 25.00').fill('25');
     await page.waitForFunction(() => window.__eventosGA4.some((evento) => evento.nombre === 'cost_calculated'));
 
     const capturados = await eventos(page);

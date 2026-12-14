@@ -1,5 +1,6 @@
 import { buildArticleSchema, buildBreadcrumbSchema } from './schema-templates';
 import type { Guia } from '../content/guias/tipos';
+import type { GuiaCompleta } from './schema-types';
 
 /**
  * Los metadatos de una guía.
@@ -39,15 +40,17 @@ export function seoGuia(guia: Guia): {
     cluster: '',
     imagenPortada: guia.ilustracion ? { url: guia.ilustracion.src, alt: guia.ilustracion.alt } : undefined,
     tieneHowTo: !!guia.prueba,
-    fechaCreacion: guia.actualizado,
+    // No hay dato de primera publicación: vacío, y el marcado lo omite.
+    fechaCreacion: '',
     ultimaActualizacion: guia.actualizado,
     tags: guia.vocabulario || [],
     herramientas: [],
     costoEstimado: undefined,
     tiempoEstimado: undefined,
+    path: `/wiki/${guia.slug}/`,
   };
 
-  const schema = buildArticleSchema(guiaCompleta as any);
+  const schema = buildArticleSchema(guiaCompleta as GuiaCompleta);
   const breadcrumbSchema = buildBreadcrumbSchema(`/wiki/${guia.slug}/`);
   
   // Combinar schemas

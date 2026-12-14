@@ -13,21 +13,10 @@ export function buildArticleSchema(guia: GuiaCompleta): Record<string, unknown> 
     description: guia.resumen,
     image: guia.imagenPortada?.url,
     author: {
-      '@type': 'Person',
-      name: 'Juan Pérez García',
+      '@type': 'Organization',
+      name: guia.autor.nombre,
       url: 'https://wiiki-3d.com/autor/',
-      sameAs: [
-        'https://linkedin.com/in/juanperezg',
-        'https://github.com/juanperezg',
-        'https://youtube.com/@printelite3d',
-        'https://instagram.com/printelite3d'
-      ],
-      credential: 'Ingeniero Mecánico • 7 años FDM • 5 años I+D industrial',
-      worksFor: {
-        '@type': 'Organization',
-        name: 'wiiki-3d',
-        url: 'https://wiiki-3d.com'
-      }
+      ...(guia.autor.perfil ? { sameAs: [guia.autor.perfil] } : {}),
     },
     publisher: {
       '@type': 'Organization',
@@ -37,7 +26,9 @@ export function buildArticleSchema(guia: GuiaCompleta): Record<string, unknown> 
         url: 'https://wiiki-3d.com/icon-512.png'
       }
     },
-    datePublished: guia.fechaCreacion,
+    // Sin fecha real de primera publicación no se publica nada: inventarla a
+    // partir de la de revisión sería contar otra cosa.
+    ...(guia.fechaCreacion ? { datePublished: guia.fechaCreacion } : {}),
     dateModified: guia.ultimaActualizacion,
     mainEntityOfPage: {
       '@type': 'WebPage',

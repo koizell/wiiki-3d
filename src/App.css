@@ -1,231 +1,260 @@
 :root {
-  --bg-dark: #0f1115;
-  --bg-panel: #161a20;
-  --bg-hover: #1e242c;
-  --border: #2a3138;
-  --text-primary: #e8ecf1;
-  --text-secondary: #8b949e;
-  /*
-   * Terciario para el texto que debe leerse pero no competir.
-   *
-   * Nació de un fallo medido, no de una preferencia: tres sitios "suavizaban"
-   * el secundario con `opacity` sobre el fondo oscuro, y la mezcla bajaba el
-   * contraste por debajo del mínimo de WCAG AA para texto normal (4,5:1):
-   *
-   *   - `.tabla-sin-dato` (opacidad 0,6 sobre `--bg-panel`):  2,87:1
-   *   - `.site-footer-nota` (0,75 sobre `--bg-dark`):         3,94:1
-   *   - `::placeholder` de los dos campos (0,65):             3,15:1
-   *
-   * Un tono por encima del secundario elegido por contraste real —6,2:1 sobre
-   * `--bg-hover` y 7,5:1 sobre `--bg-dark`— mantiene la jerarquía sin que la
-   * jerarquía cueste accesibilidad. A partir de aquí, `opacity` es para
-   * elementos decorativos y SVG, nunca para texto.
-   */
-  --text-tertiary: #9aa4ae;
-  /*
-   * El acento se oscureció de #3b82f6 a #2563eb porque el azul anterior solo
-   * daba 3,68:1 con texto blanco, por debajo del 4,5:1 que WCAG AA exige a
-   * cualquier tamaño de fuente. El valor nuevo da 5,17:1.
-   *
-   * Un solo token arregla los dos consumidores que fallaban —.btn-primary y
-   * .badge— sin tocar su tipografía ni su estructura. `--accent-hover` pasó a
-   * ser el tono siguiente de la misma rampa (#1d4ed8), que con blanco da 6,70:1.
-   */
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  /*
-   * Acento apto para TEXTO sobre fondos oscuros.
-   *
-   * `--accent` está optimizado para ser FONDO con texto blanco encima, que es lo
-   * que hacen `.btn-primary` y `.badge`. Ese mismo tono, usado como color de
-   * texto, se queda en 3,02–3,38:1 sobre los fondos oscuros de la app y no llega
-   * al 4,5:1 que WCAG AA exige. Ninguno de esos casos cuenta como "large text",
-   * así que el umbral es el estricto.
-   *
-   * Este token es más claro que `--accent` a propósito: sobre `#161a20` o
-   * `#1e242c` necesita más luminancia para alcanzar el contraste, no menos.
-   */
-  --accent-text: #60a5fa;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  /*
-   * El `:hover` del peligro, un paso más oscuro en la misma rampa. Antes
-   * estaba escrito a mano en `.btn-danger:hover` (`#dc2626`), que es el
-   * único sitio del sistema donde el acento de estado se oscurece; tenerlo
-   * como token evita que el día que haya un segundo botón de peligro alguien
-   * invente otro rojo.
-   */
+  /* ==========================================================================
+     DESIGN TOKENS — "Plano Técnico Moderno" (Dark-First)
+     ========================================================================== */
+
+  /* ---- Color: Fondos (escala 4 niveles) ---- */
+  --bg-0: #0a0c0f;      /* Canvas principal */
+  --bg-1: #111418;      /* Paneles, cards */
+  --bg-2: #181d23;      /* Hover, inputs */
+  --bg-3: #20262e;      /* Bordes, divisores */
+
+  /* ---- Color: Texto (3 niveles jerárquicos) ---- */
+  --txt-0: #f0f2f5;     /* Primario: títulos, cuerpo */
+  --txt-1: #9ca3af;     /* Secundario: descripciones, meta */
+  --txt-2: #828896;     /* Terciario: placeholders, labels. AA (4.7:1) sobre bg-2; #6b7280 se quedaba en 3.5:1 */
+
+  /* ---- Color: Acento (SOLO acción/dato/estado) ---- */
+  --acc: #22d3ee;       /* Cyan-400: acción principal, links, foco */
+  --acc-dim: #06b6d4;   /* Hover/active */
+  --acc-bg: rgba(34, 211, 232, 0.08); /* Badge fondo */
+
+  /* ---- Color: Semánticos ---- */
+  --ok: #22c55e;        /* Verde: éxito, ganancia, ok */
+  --warn: #f59e0b;      /* Ámbar: advertencia, demo */
+  --err: #ef4444;       /* Rojo: error, coste, pérdida */
+
+  /* ---- Alias de compatibilidad (existentes) ---- */
+  --bg-dark: var(--bg-0);
+  --bg-panel: var(--bg-1);
+  --bg-hover: var(--bg-2);
+  --border: var(--bg-3);
+  --text-primary: var(--txt-0);
+  --text-secondary: var(--txt-1);
+  --text-tertiary: var(--txt-2);
+  --accent: var(--acc);
+  --accent-hover: var(--acc-dim);
+  --accent-text: var(--acc);
+  --success: var(--ok);
+  --warning: var(--warn);
+  --danger: var(--err);
   --danger-hover: #dc2626;
-  /*
-   * El cuarto nivel de riesgo. El dominio define cuatro (Bajo, Moderado,
-   * Alto, Crítico —`RISK_LEVELS` en `JevService`) y los tres primeros se
-   * pintaban con tokens existentes (success, warning, danger). El cuarto se
-   * resolvió con un naranja escrito a mano en `.risk-alto`, y el historial
-   * acabó colapsando «alto» y «crítico» en el mismo rojo: el mismo dato se
-   * veía naranja en una pantalla y rojo en la otra.
-   *
-   * Texto oscuro encima, como los otros tres: el contraste medido sobre
-   * `#fb923c` es 8,35:1. El `.risk-critico` llevaba un `color: white` que
-   * bajaba a 3,76:1 —quitarlo hereda el oscuro del `.risk-badge`, que en
-   * `#ef4444` da 5,02:1.
-   */
-  --riesgo-alto: #fb923c;
-  /*
-   * El centro del degradado del área central. Un paso por debajo de
-   * `--bg-panel` para que el visor 3D tenga un fondo propio sin ser un
-   * cuarto color de fondo: sigue siendo el mismo gris azulado, sólo que
-   * más denso para que la pieza flote.
-   */
+  --riesgo-alto: var(--warn);
   --viewer-fondo: #1a1f26;
 
-  /*
-   * Escala de esquinas. Tres valores, y la regla que los gobierna:
-   *
-   *   - `--radio-sm`   6px  controles y elementos pequeños (botones, badges,
-   *                         chips, anillos de foco).
-   *   - `--radio-md`  10px  contenedores medios: campos, avisos, filas.
-   *   - `--radio-lg`  12px  tarjetas. TODAS las tarjetas, sin excepción:
-   *                         `.sintoma` y `.guia-cabecera-dibujo` estaban a
-   *                         14px junto a tarjetas hermanas a 12px.
-   *   - píldora      999px  insignias y etiquetas que deben ser cápsulas.
-   *
-   * Antes había once valores (2, 3, 4, 6, 7, 8, 9, 10, 12, 14, 999) y dos de
-   * ellos —7px y 9px— no significaban nada: eran tarjetas contiguas con
-   * esquinas distintas por haberse ajustado a ojo en momentos distintos.
-   *
-   * Los `border-radius: 2px` y `3px` de los anillos de foco se quedan fuera
-   * a propósito: son el radio del `outline`, y redondearlo como una caja
-   * deformaría el anillo.
-   */
-  --radio-sm: 6px;
-  --radio-md: 10px;
-  --radio-lg: 12px;
+  /* ---- Radio: 3 niveles ---- */
+  --r-sm: 6px;    /* Chips, badges, inputs */
+  --r-md: 10px;   /* Cards, botones, modales */
+  --r-lg: 14px;   /* Paneles grandes, hero */
+
+  /* Alias compat */
+  --radio-sm: var(--r-sm);
+  --radio-md: var(--r-md);
+  --radio-lg: var(--r-lg);
   --radio-pill: 999px;
 
-  /*
-   * Movimiento y elevación, gobernados.
-   *
-   * `--easing-suave` llevaba escrito seis veces en las entradas de fila, con
-   * cuatro duraciones distintas para la misma animación (0,24 a 0,40s): el
-   * mismo efecto no entraba igual en una lista que en otra. Ahora hay una.
-   *
-   * `--sombra-sm/md` son las dos elevaciones reales del sistema: la tarjeta
-   * grande al pasar el ratón y el resto. Las cinco que había (12px/32px,
-   * 6px/20px, 4px/16px, 4px/12px y el anillo de foco) eran el mismo gesto
-   * repetido con números distintos.
-   *
-   * `--hover-alzar`: una sola cifra para «la tarjeta se alza». Eran -2px en
-   * cuatro sitios y -3px en uno, sin criterio que lo justificara. Los
-   * `translateY` de los `@keyframes` de `DibujoSintoma` no entran: son
-   * animación explicativa, no hover.
-   */
-  --easing-suave: cubic-bezier(0.22, 0.7, 0.3, 1);
-  --anim-entrada: 0.34s;
-  --sombra-sm: 0 4px 12px rgb(0 0 0 / 0.2);
-  --sombra-md: 0 12px 32px rgb(0 0 0 / 0.35);
-  --shadow-fuerte: 0 16px 48px rgb(0 0 0 / 0.4);
-  --anilla-foco: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-  --hover-alzar: -2px;
+  /* ---- Sombras: 2 niveles ---- */
+  --shadow-1: 0 2px 8px -2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 12px 32px -8px rgb(0 0 0 / 0.4);
 
-  /*
-   * Tipografía. La prosa va en Plex Sans; las cifras en Plex Mono.
-   *
-   * El token de datos existe por lo que se lee aquí: temperaturas, gramos,
-   * alturas de capa, porcentajes. Un número en monoespaciada no sólo se
-   * distingue de la palabras —se compara—: `220 °C` y `220 °C` de dos guías
-   * distintas se alinean dígito a dígito, y en una sans proporcional cada
-   * cifra tiene ancho propio. Va en cascada desde `body`; lo que no son
-   * cifras lo sobreescribe con `--fuente-texto` donde hace falta.
-   */
-  --fuente-texto: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --fuente-dato: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Alias compat */
+  --sombra-sm: var(--shadow-1);
+  --sombra-md: var(--shadow-2);
+  --shadow-fuerte: var(--shadow-2);
 
-  /*
-   * El motivo de plano, y su frontera.
-   *
-   * De la spec de identidad visual (§5): el sitio es un **plano de taller**, y
-   * el plano tiene tres cosas —una rejilla de fondo, marcas de esquina en las
-   * zonas de acción y numeración `01 ·` en las cabeceras de sección.
-   *
-   * **La frontera es la parte importante.** El motivo aparece en el lienzo de
-   * trabajo —la portada, el visor, el taller, el índice de la wiki— y **nunca
-   * en el cuerpo de lectura de las guías**: una rejilla detrás de 800 palabras
-   * es la saturación que este diseño existe para evitar. Es la misma frontera
-   * que separa `wiki/raw/` de `wiki/cooked/`: estructura y contenido no se
-   * mezclan.
-   */
-  --plano-rejilla: #1b2130;
-  --plano-paso: 18px;
-  --plano-linea: var(--border);
-  --plano-esquina: var(--accent-text);
+  /* ---- Motion: 3 duraciones, 1 easing ---- */
+  --fast: 120ms ease-out;
+  --base: 180ms cubic-bezier(0.22, 0.7, 0.3, 1);
+  --slow: 280ms cubic-bezier(0.22, 0.7, 0.3, 1);
 
-  /*
-   * Las cuatro primitivas de movimiento de la spec (§6). No se animan más
-   * propiedades que `opacity` y `transform`: cualquier otra toca el layout y
-   * mueve lo que hay debajo, que es exactamente lo que no debe pasar.
-   */
+  /* Alias compat */
   --dur-control: 140ms;
   --dur-entrada: 160ms;
   --dur-resultado: 180ms;
   --dur-trazo: 220ms;
+  --easing-suave: cubic-bezier(0.22, 0.7, 0.3, 1);
+  --anim-entrada: 0.34s;
   --curva-estandar: ease-out;
   --curva-plano: cubic-bezier(0.22, 0.7, 0.3, 1);
+  --hover-alzar: -2px;
+  --anilla-foco: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent);
 
-  /*
-   * Escala tipográfica. Ocho tokens para lo que eran 33 valores.
-   *
-   * **Encabezados.** Un solo clamp para todos los `h1` de contenido —antes
-   * había cinco, con techos de 2.0, 2.1, 2.15 y 2.2rem y arranques distintos—,
-   * un fijo de 1.5rem para los títulos de módulo (Taller, Historial,
-   * Proyectos, zona de subida) y dos pasos para sección (`--h2`) y
-   * subsección (`--h3`). `.etapa-titulo` (1.22rem) se queda fuera a
-   * propósito: es un nivel intermedio que no existe en otra página.
-   *
-   * **Cuerpo.** Tres pasos y ninguno más: `--texto-lg` para el párrafo que
-   * abre una guía, `--texto-md` para el cuerpo que se lee seguido y
-   * `--texto-sm` para el secundario. Antes, el párrafo "que acompaña" tenía
-   * nueve tamaños (0.84 a 1.03) elegidos uno a uno por bloque, así que la
-   * misma función cambiaba de tamaño según dónde cayera.
-   *
-   * **Etiquetas.** Las versalitas eran doce con tamaños de 0.64 a 0.82rem,
-   * cuatro interletrados (0.03, 0.05, 0.06, 0.07, 0.08, 0.09) y tres pesos.
-   * Un tamaño y un interletrado, con dos pesos por rol: 600 para etiqueta
-   * de formulario, 700 para encabezado de sección. `--diferencial-veredicto`
-   * queda fuera documentado: es un veredicto binario de dos estados, no una
-   * etiqueta.
-   */
-  --h1: clamp(1.5rem, 1.15rem + 1.6vw, 2.1rem);
+  /* ---- Tipografía: 3 familias ---- */
+  --font-ui: 'Space Grotesk', system-ui, sans-serif;      /* Display, UI, números grandes */
+  --font-txt: 'IBM Plex Sans', system-ui, sans-serif;     /* Cuerpo, párrafos, formularios */
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace; /* Datos, código, G-code, tablas */
+
+  /* Alias compat */
+  --fuente-texto: var(--font-txt);
+  --fuente-dato: var(--font-mono);
+
+  /* ---- Espaciado: escala 4px ---- */
+  --space-1: 4px;   --space-2: 8px;   --space-3: 12px;  --space-4: 16px;
+  --space-5: 20px;  --space-6: 24px;  --space-8: 32px;  --space-10: 40px;
+  --space-12: 48px; --space-16: 64px;
+
+  /* ---- Escala tipográfica: 3 tamaños solo ---- */
+  --display: clamp(1.75rem, 1.25rem + 2.5vw, 3rem);  /* Hero, page titles */
+  --body: 1rem;                                        /* Párrafos, UI text */
+  --data: 0.875rem;                                    /* Números, tablas, mono */
+
+  /* Alias compat */
+  --h1: var(--display);
   --h1-interletraje: -0.02em;
   --h1-modulo: 1.5rem;
-  --h2: 1.1rem;
+  --h2: 1.25rem;
   --h3: 1rem;
-  --texto-lg: 1.03rem;
-  --texto-md: 0.94rem;
-  --texto-sm: 0.86rem;
-  --etiqueta: 0.72rem;
+  --texto-lg: 1.0625rem;
+  --texto-md: var(--body);
+  --texto-sm: 0.875rem;
+  --etiqueta: 0.75rem;
   --etiqueta-interletraje: 0.06em;
 
-  /*
-   * Ajustes de renderizado de texto que vienen del reset del navegador.
-   *
-   * `color-scheme: dark` no es decoración: le dice al navegador que esta app es
-   * oscura siempre, no solo cuando el sistema operativo lo es. Sin él, las
-   * barras de desplazamiento —que en móvil están siempre a la vista— se pintan
-   * claras sobre un fondo oscuro, y los controles nativos hacen lo mismo. El
-   * boilerplate traía `light dark`, que delegaba en el SO y por eso fallaba en
-   * el móvil con tema claro.
-   *
-   * El suavizado importa más de lo que parece en esta paleta: texto casi blanco
-   * sobre un fondo muy oscuro produce bordes duros que se ven peor sin
-   * antialiasing. `font-synthesis` evita que el navegador invente un grosor de
-   * negrita falso cuando no hay una cara de la familia que lo traiga.
-   */
+  /* ---- Plano técnico (solo áreas de trabajo) ---- */
+  --plano-rejilla: #1b2130;
+  --plano-paso: 24px;
+  --plano-linea: var(--border);
+  --plano-esquina: var(--acc);
+
+  /* ---- Renderizado texto ---- */
   color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* ==========================================================================
+   BASE RESET & TIPOGRAFÍA GLOBAL
+   ========================================================================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-txt);
+  background: var(--bg-0);
+  color: var(--txt-0);
+  font-size: var(--body);
+  line-height: 1.6;
+}
+
+/* Mono para todos los datos numéricos */
+data, .dato, .mono, code, kbd, samp, pre, output,
+.panel-data-value, .taller-total, .taller-resultado,
+.maquina-campo-valor, .panel-recommendation,
+.validacion-matriz td, .costo-breakdown td {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Display para números grandes */
+.display, .hero-title, .profit-amount, .cost-total {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* UI labels, buttons, nav */
+.ui-label, .btn, .nav-item, .badge, .etiqueta,
+.plano-ruta, .plano-numero, .panel-section-title {
+  font-family: var(--font-ui);
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   FOCUS VISIBLE GLOBAL (accesibilidad)
+   ========================================================================== */
+
+:focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* Excepción: elementos con outline customizado */
+.btn:focus-visible,
+.nav-item:focus-visible,
+.inicio-sintoma:focus-visible,
+.inicio-modulo:focus-visible,
+.maquina-card:focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   REDUCED MOTION
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   SELECTION COLOR
+   ========================================================================== */
+
+::selection {
+  background: var(--acc-bg);
+  color: var(--txt-0);
+}
+
+/* ==========================================================================
+   SCROLLBAR (webkit)
+   ========================================================================== */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-0); }
+::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 999px; border: 3px solid var(--bg-0); }
+::-webkit-scrollbar-thumb:hover { background: var(--txt-2); }
+::-webkit-scrollbar-corner { background: var(--bg-0); }
+
+/* ==========================================================================
+   FONT FACE DECLARATIONS
+   ========================================================================== */
+
+/* Space Grotesk (UI/Display) — Google Fonts CDN, woff2 */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('https://fonts.gstatic.com/s/spacegrotesk/v24/6NEs8Fzow_Q3eFxfSeOM0fc.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* IBM Plex Sans (Cuerpo) — Auto-alojado en /fuentes/ */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fuentes/plex-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/*
+ * No hay @font-face de 600: el fichero no está en /fuentes/ y declararlo
+ * apuntando a un 404 hacía que el navegador bajara el index.html entero como si
+ * fuera una fuente. El peso 600 se sintetiza desde el 400.
+ */
+
+/* JetBrains Mono (Datos) — Google Fonts CDN, woff2 */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('https://fonts.gstatic.com/s/jetbrainsmono/v23/tDbY2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8iM.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 * {
@@ -5243,5 +5272,65 @@ body {
   .inicio-cta,
   .inicio-pregunta summary {
     transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Impresión del informe del Taller
+ *
+ * El botón «Exportar PDF» abre el diálogo del navegador: el PDF lo hace él y
+ * no hay librería que sumar al bundle. Lo que hay que resolver aquí es que el
+ * papel tenga sentido, porque el sitio es oscuro y la impresión es blanca.
+ *
+ * Se oculta todo y se enseña sólo `.taller-informe` con `visibility` en vez de
+ * `display: none`: apagar un ancestro apagaría también el informe, y lo que se
+ * quiere es sacarlo del flujo y pintarlo arriba del todo.
+ * ------------------------------------------------------------------------- */
+.taller-print-cabecera {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .taller-informe,
+  .taller-informe * {
+    visibility: visible;
+  }
+
+  .taller-informe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #fff !important;
+  }
+
+  /* Tinta: texto negro sobre papel blanco. Los colores semánticos se pierden a
+   * propósito; un informe impreso tiene que leerse, no decorar. */
+  .taller-informe * {
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #bbb !important;
+    box-shadow: none !important;
+  }
+
+  /* Los botones no son contenido del informe. */
+  .taller-informe button {
+    display: none !important;
+  }
+
+  .taller-print-cabecera {
+    display: block !important;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #999;
+    font-family: var(--font-ui);
+  }
+
+  @page {
+    margin: 16mm;
   }
 }

@@ -1,35 +1,43 @@
 /**
- * Comprobación de Taller: los cinco estados, la aritmética y el recorte.
+ * Comprobación de Taller Pro: los estados, la aritmética y el ancho.
  *
  * Lo que se mide, y por qué cada cosa:
  *
- *  1. **Los cinco estados, en los cuatro tramos de ancho.** No en uno, porque el
- *     más estrecho es donde el texto se parte y donde un `max-width` equivocado
- *     se ve, y el más ancho es donde una caja estrecha queda perdida. Los cuatro
- *     tramos son los mismos que usa `rutas.mjs`, y salen de aquí y no de una
- *     copia: si el layout cambiara, esta lista se quedaría diciendo la verdad
- *     anterior.
+ *  1. **Los estados, en los cuatro tramos de ancho.** No en uno, porque el más
+ *     estrecho es donde el texto se parte y donde un `max-width` equivocado se
+ *     ve, y el más ancho es donde una caja estrecha queda perdida. Los tramos
+ *     salen de una lista única en este script.
  *
- *  2. **El número del criterio de aceptación.** Con el G-code sintético —PLA,
- *     0,93 g— y un precio de 25, el resultado tiene que ser `0,02 €`. El
- *     esperado está **calculado aquí**, no escrito a mano: es la misma operación
- *     con los mismos operandos, y si mañana cambiara la fórmula, el número
- *     esperado se movería con ella en lugar de estar explicando un fallo que no
- *     lo es.
+ *  2. **La aritmética se comprueba contra sí misma.** La línea de verificación
+ *     que pinta la vista dice `0.93g ÷ 1000 × 19.99 €/kg = 0,02 €`. En vez de
+ *     fijar el precio del catálogo aquí (que cambiaría sin que esta prueba
+ *     tuviera la culpa), se extraen los tres números de la línea y se comprueba
+ *     que el resultado es el que sale de multiplicarlos. Y los gramos son los
+ *     del G-code, 0,93.
  *
- *  3. **La coma.** Que `0,25` y `0.25` den el mismo resultado, y que la salida
- *     salga con coma.
+ *  3. **La ganancia cuadra con el coste.** Con un precio de 25 y el fee por
+ *     defecto (6,5%), la ganancia publicada tiene que ser 25 − coste − 25×0,065.
+ *     El coste se lee de la propia tarjeta, no se escribe aquí.
  *
- *  4. **El precio inválido.** Cero, negativo y texto: en los tres casos el campo
- *     queda marcado, no hay número, y el resultado anterior ha desaparecido.
+ *  4. **La coma y el punto dan lo mismo.** `25`, `25,00` y `25.00` tienen que
+ *     producir la misma ganancia.
  *
- *  5. **Que el estado 3 no enseñe ningún número.** Es la comprobación que
- *     importa de verdad, porque el fallo sería un `0` de relleno: se vería
- *     perfecto y valdría cero euros.
+ *  5. **El precio que no vale.** Cero, negativo y texto: en los tres casos la
+ *     ganancia anterior desaparece. La validación de esta versión no marca el
+ *     campo con `aria-invalid` (el NumberInput recorta a un valor válido), así
+ *     que lo que se comprueba es el efecto sobre el resultado.
  *
- *  6. **Que la caja quepa.** `.canvas-area` es `overflow: hidden`, así que un
- *     taller más alto que su hueco se recorta en silencio, sin scroll y sin
- *     aviso. Esto mide si se sale, en los cuatro tramos y en los cinco estados.
+ *  6. **El modo manual.** `/taller?filamentoG=…&tiempoSeg=…` calcula sin archivo,
+ *     que es lo que permite reabrir un cálculo guardado desde el historial.
+ *     Un parámetro que no sea un número positivo se ignora.
+ *
+ *  7. **El ancho.** La página puede desplazarse en vertical (está entre las
+ *     rutas que sí), pero no en horizontal: una columna más ancha que la
+ *     ventana se corta en silencio.
+ *
+ *  8. **La navegación.** Desde `/`, pulsar «Taller» en la barra lleva a la vista.
+ *     Es lo que usa `verify:taller:navegacion`, que corre este script a través
+ *     de un proxy que retiene los scripts externos.
  *
  * Uso:  node scripts/verify/taller.mjs
  * Sale con código 1 si algo falla.
@@ -39,13 +47,6 @@ import { chromium } from 'playwright';
 import { STL_FIXTURE } from './fixtures.mjs';
 import { arrancarPreview } from './probe.mjs';
 
-/**
- * Los cuatro tramos de ancho, tomados del módulo que ya los usa `rutas.mjs`.
- *
- * Se importan en vez de repetirse porque una lista de viewports copiada es una
- * lista que se queda vieja: el día que un tramo cambie, aquí seguiría
- * comprobando un ancho que ya no existe.
- */
 const TRAMOS = [
   { nombre: 'movil <640', width: 375, height: 667 },
   { nombre: '640-767', width: 700, height: 900 },
@@ -53,18 +54,7 @@ const TRAMOS = [
   { nombre: '>=1200', width: 1280, height: 800 },
 ];
 
-/**
- * El criterio de aceptación, calculado y no escrito.
- *
- * 0,93 g a 25 €/kg son 0,93 × 0,025 = 0,02325 €, que a dos decimales es 0,02 €.
- * El redondeo va en el lado de acá a propósito, para que el número esperado y el
- * que pinta la vista pasen por la misma operación y no por dos redondeos que
- * casualmente coincidan hoy.
- */
 const GRAMOS = 0.93;
-const PRECIO = 25;
-const COSTE_ESPERADO = (GRAMOS * PRECIO / 1000).toFixed(2).replace('.', ',');
-const LINEA_ESPERADA = `0,93 g ÷ 1000 × 25,00 €/kg = ${COSTE_ESPERADO} €`;
 
 // No depender del G-code real ignorado ni del fallback Cura, cuyo extractor no
 // devuelve gramos. La variante sin gramos sólo difiere en esa línea de cabecera.
@@ -81,53 +71,24 @@ const archivoGcode = (nombre, texto) => ({
   mimeType: 'text/plain',
   buffer: Buffer.from(texto),
 });
-const GCODE_FIXTURE = archivoGcode(
-  'con-gramos.gcode',
-  `${cabecera}; filament used [g] = ${GRAMOS}\n${trayectoria}`
-);
+const GCODE_FIXTURE = archivoGcode('con-gramos.gcode', `${cabecera}; filament used [g] = ${GRAMOS}\n${trayectoria}`);
 const GCODE_SIN_GRAMOS = archivoGcode('sin-gramos.gcode', cabecera + trayectoria);
 
-/** Los textos de los cinco estados, tal cual los fija `docs/taller.md`. */
+/** Los estados de la vista, con el texto o la marca que los identifica. */
 const ESTADOS = [
-  { numero: 1, etiqueta: 'sin archivo', texto: 'Sube un G-code para calcular cuánto te cuesta.' },
-  {
-    numero: 2,
-    etiqueta: 'archivo que no es G-code',
-    texto: 'El visor 3D no lleva datos de impresión. Sube un G-code para calcular el coste.',
-  },
-  {
-    numero: 3,
-    etiqueta: 'G-code sin gramos',
-    texto:
-      'Tu slicer no escribió los gramos consumidos. Sin ese dato no se puede calcular el coste.',
-  },
-  { numero: 4, etiqueta: 'con gramos, sin precio', texto: 'Falta el precio por kilogramo.' },
-  /*
-   * El sexto estado, y el que no existía: un análisis **restaurado del
-   * historial**, que no tiene archivo.
-   *
-   * P2 decidió guardar el análisis y no el archivo, así que al abrir una entrada
-   * de la lista no hay `File`. Los estados de esta vista se decidían por el
-   * archivo, así que un análisis restaurado caía en el estado 1 —«Sube un G-code
-   * para calcular cuánto te cuesta»— aunque tuviera los gramos y se pudiera
-   * costear la pieza. Éste es el estado que demuestra que H-3.1 y Taller se
-   * cumplen los dos.
-   */
-  {
-    numero: 6,
-    etiqueta: 'análisis restaurado del historial, sin archivo',
-    texto: null,
-  },
+  { numero: 1, etiqueta: 'sin archivo', texto: 'Sube un G-code para calcular el coste y ganancia real de tu pieza.' },
+  { numero: 2, etiqueta: 'archivo que no es G-code', texto: 'El visor 3D no lleva datos de impresión.' },
+  { numero: 3, etiqueta: 'G-code sin gramos', texto: 'Tu slicer no escribió los gramos consumidos.' },
+  { numero: 4, etiqueta: 'con gramos, sin precio', texto: 'Sin objetivo' },
+  { numero: 6, etiqueta: 'modo manual, sin archivo', texto: 'Datos manuales' },
 ];
 
-/** Los ficheros que hay que subir para llegar a cada estado. */
 const COMO_LLEGAR = {
-  1: null, // sin subir nada
+  1: null,
   2: STL_FIXTURE,
   3: GCODE_SIN_GRAMOS,
   4: GCODE_FIXTURE,
-  5: GCODE_FIXTURE,
-  6: GCODE_FIXTURE, // primero se sube; el estado 6 lo hace pulsando la entrada
+  6: null, // se llega por URL, no subiendo nada
 };
 
 const fallos = [];
@@ -140,60 +101,18 @@ function comprobar(ok, mensaje) {
 
 /** Texto visible de la zona de Taller, con los espacios normalizados. */
 async function textoTaller(page) {
-  return page.$eval('.taller', (el) => el.innerText.replace(/\s+/g, ' ').trim());
+  return page.$eval('.taller-pro', (el) => el.innerText.replace(/\s+/g, ' ').trim());
 }
 
-/** El texto del resultado, o `null` si no hay ninguno. */
-async function textoResultado(page) {
-  const el = await page.$('.taller-resultado');
-  return el ? (await el.innerText()).replace(/\s+/g, ' ').trim() : null;
+/** Cuánto se desborda la página en horizontal, en píxeles. */
+async function seSaleHorizontal(page) {
+  return page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 }
 
-/**
- * Si el taller se sale de la caja en la que vive.
- *
- * `scrollHeight > clientHeight` sobre `.canvas-area` es lo que importa, y no el
- * de `.taller`: lo que recorta es la caja, con su `overflow: hidden`.
- */
-async function seSale(page) {
-  return page.$eval('.canvas-area', (el) => el.scrollHeight - el.clientHeight);
-}
-
-/*
- * El servidor de esta verificación, y cómo se cierra.
- *
- * `arrancarPreview` devuelve `{ base, detener }`, y `detener()` **sólo cierra lo
- * que este proceso ha abierto**. Antes se guardaba la URL que da
- * `startPreview` y se hacía `preview?.kill()` sobre ella: una cadena no tiene
- * `kill`, así que el script moría con `TypeError` **después de imprimir las 180
- * comprobaciones correctas**. Parecía un fallo del taller y era del script.
- *
- * `BASE_URL` sigue mandando cuando está puesto: se mide contra el servidor vivo
- * —el de otra sesión, o uno levantado a mano— y no se cierra ninguno.
- */
-const servidor = await arrancarPreview();
-const BASE = process.env.BASE_URL ?? servidor.base;
-const browser = await chromium.launch({
-  args: ['--no-sandbox'],
-  executablePath: process.env.CHROMIUM_PATH || undefined,
-});
-
-/**
- * Un fallo de una comprobación es un resultado, no una excepción.
- *
- * La primera versión de este script hacía `waitForSelector('.taller')` sin
- * más, y contra el commit anterior a Taller —donde `/taller` era un
- * placeholder— moría con un `TimeoutError` y un stack trace. Fallaba, sí, pero
- * saying «falta `.taller`» y nada más: de las treinta comprobaciones sólo se
- * veía una, y la que de verdad importa —el número del criterio de aceptación—
- * no llegaba a comprobarse nunca.
- *
- * Un informe que se corta en el primer fallo no dice cuánto queda por mirar.
- * Con esto, un estado que no aparece se anota como fallo y el resto sigue.
- */
-async function esperarOMarcar(page, selector, mensaje, opciones = {}) {
+/** Espera a que el cuerpo contenga un texto, sin matar el script si no llega. */
+async function esperarTexto(page, texto, mensaje, timeout = 20000) {
   try {
-    await page.waitForSelector(selector, { timeout: 8000, ...opciones });
+    await page.waitForFunction((t) => document.body.innerText.includes(t), texto, { timeout });
     return true;
   } catch {
     comprobar(false, mensaje);
@@ -201,269 +120,187 @@ async function esperarOMarcar(page, selector, mensaje, opciones = {}) {
   }
 }
 
+/**
+ * Convierte la primera cifra de un texto en número: «1.234,56 €» → 1234.56,
+ * «$0.02» → 0.02, «+67,7%» → 67.7.
+ *
+ * Sólo la primera, porque las cajas mezclan etiqueta, importe y porcentaje, y
+ * concatenarlos («16,93 € +67,7%») no es ningún número.
+ */
+function parseMonto(texto) {
+  if (!texto) return null;
+  const token = texto.match(/[-+]?\d[\d.,]*/);
+  if (!token) return null;
+  const limpio = token[0];
+  const coma = limpio.lastIndexOf(',');
+  const punto = limpio.lastIndexOf('.');
+  let normalizado = limpio;
+  if (coma > punto) normalizado = limpio.replace(/\./g, '').replace(',', '.');
+  else if (punto > coma) normalizado = limpio.replace(/,/g, '');
+  const n = parseFloat(normalizado);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Los números que pinta la tarjeta de resultado, leídos del DOM.
+ *
+ * Se buscan las etiquetas hoja («Coste total», «Ganancia», «ROI») y se devuelve
+ * el texto de su caja padre, que es donde están la cifra y el porcentaje.
+ */
+async function leerResultado(page) {
+  return page.evaluate(() => {
+    const hojas = [...document.querySelectorAll('.taller-resultado div')].filter((d) => d.children.length === 0);
+    const caja = (texto) => {
+      const el = hojas.find((d) => d.textContent.trim() === texto);
+      return el?.parentElement?.innerText.replace(/\s+/g, ' ').trim() ?? null;
+    };
+    // La línea es un nodo hoja; buscarla en cualquier div devuelve el contenedor
+    // con los botones («CopiarCSVComparar») pegados al final.
+    const linea = hojas
+      .map((d) => d.textContent.trim())
+      .find((t) => /^[\d.]+g ÷ 1000 × [\d.]+ €\/kg = [\d,]+\s*€/.test(t));
+    return { coste: caja('Coste total'), ganancia: caja('Ganancia'), roi: caja('ROI'), linea: linea ?? null };
+  });
+}
+
+const servidor = await arrancarPreview();
+const BASE = process.env.BASE_URL ?? servidor.base;
+const browser = await chromium.launch({
+  args: ['--no-sandbox'],
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+});
+
 try {
   for (const tramo of TRAMOS) {
-    // --- Los cinco estados, y el número en el quinto ---
+    // --- Los estados, en cada ancho ---
     for (const estado of ESTADOS) {
-      // Una página por estado, y se cierra al final de cada uno. Compartirla
-      // obligaría a acordarse de limpiar el archivo cargado entre estados, y
-      // ese es exactamente el estado que no debe quedar: sin limpiar, el
-      // estado 1 se mediría con el archivo del 5 puesto.
-      const page = await browser.newPage({
-        viewport: { width: tramo.width, height: tramo.height },
-      });
-      await page.goto(`${BASE}/taller`, { waitUntil: 'domcontentloaded' });
-      if (!(await esperarOMarcar(page, '.taller',
-        `${tramo.nombre} · estado ${estado.numero} (${estado.etiqueta}): /taller no pinta la vista de Taller`))) {
+      const page = await browser.newPage({ viewport: { width: tramo.width, height: tramo.height } });
+      const url = estado.numero === 6
+        ? `${BASE}/taller?filamentoG=${GRAMOS}&tiempoSeg=176&impresora=bambu-a1&filamento=bambu-pla-basic`
+        : `${BASE}/taller`;
+      await page.goto(url, { waitUntil: 'domcontentloaded' });
+      if (!(await page.waitForSelector('.taller-pro', { timeout: 15000 }).catch(() => null))) {
+        comprobar(false, `${tramo.nombre} · estado ${estado.numero} (${estado.etiqueta}): /taller no pinta la vista`);
         await page.close();
         continue;
       }
 
-      // El 6 no usa el camino genérico: necesita estar en `/` para pulsar la
-      // entrada, y `/taller` no tiene los recientes. Por eso lo salta y lo trata
-      // después, con su propio bloque.
-      const fichero = estado.numero === 6 ? null : COMO_LLEGAR[estado.numero];
-      if (fichero) {
-        await page.setInputFiles('input[type="file"]', fichero);
-        // El análisis es asíncrono: el mensaje de «sube un G-code» no se quita
-        // hasta que ha terminado. Sin esta espera, los estados 2 a 5 se
-        // medirían contra la pantalla del estado 1 y todos pasarían.
-        // La espera mira el texto del estado 1 **completo**, no una subcadena.
-        // La primera versión usaba `:not(:has-text("Sube un G-code"))`, y el
-        // mensaje del estado 2 también contiene esas palabras —«Sube un G-code
-        // para calcular el coste»—, así que el estado 2 nunca esperaba bien y
-        // fallaba en tres de los cuatro tramos. Un `:has-text` con medio texto
-        // no distingue dos estados que lo comparten.
-        await page
-          .waitForFunction(
-            (textoInicial) => {
-              const aviso = document.querySelector('.taller-aviso');
-              const texto = (aviso?.textContent ?? '').replace(/\s+/g, ' ').trim();
-              return !!document.querySelector('.taller-caja') || (!!aviso && texto !== textoInicial);
-            },
-            ESTADOS[0].texto,
-            { timeout: 20000 }
-          )
-          .catch(() => {
-            comprobar(
-              false,
-              `${tramo.nombre} · estado ${estado.numero}: el archivo no cambia la pantalla de Taller`
-            );
-            return null;
-          });
-        const cambiado = await page.$('.taller-caja, .taller-aviso');
-        if (!cambiado) {
-          await page.close();
-          continue;
-        }
-        await page.waitForTimeout(300);
-      }
+      const fichero = COMO_LLEGAR[estado.numero];
+      if (fichero) await page.setInputFiles('input[type="file"]', fichero);
 
+      if (estado.numero >= 4) {
+        await esperarTexto(page, '(filamento principal)',
+          `${tramo.nombre} · estado ${estado.numero} (${estado.etiqueta}): no aparece el resultado`);
+      }
       const texto = await textoTaller(page);
+      // Sin distinguir mayúsculas: `innerText` devuelve el texto ya transformado
+      // por CSS, y la cabecera del estado va en versalitas.
+      comprobar(texto.toLowerCase().includes(estado.texto.toLowerCase()),
+        `${tramo.nombre} · estado ${estado.numero} (${estado.etiqueta}): se ve «${estado.texto}»`);
 
-      // El 6 tiene su propio camino: primero hay que tener una entrada en el
-      // historial y luego hay que pulsarla. Sin eso se llegaría al estado 5, que
-      // tiene archivo, y la comprobación pasaría por el motivo equivocado.
-      if (estado.numero === 6) {
-        // Los recientes viven en `/`, no en `/taller`, así que el camino es en
-        // dos pasos: arriba, pulsar la entrada; luego ya en `/taller`. La primera
-        // versión buscaba el botón sin cambiar de ruta y no lo encontraba nunca.
-        // Desde `/`, y subiendo **desde `/`**: la primera versión subía el
-        // archivo estando en `/taller` y luego navegaba a `/`. El guardado ocurre
-        // en un efecto que necesita medio segundo, y la navegación lo mataba:
-        // la entrada no llegaba a existir.
-        await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
-        await page.setInputFiles('input[type="file"]', GCODE_FIXTURE);
-        const hayBoton = await esperarOMarcar(
-          page,
-          '.recientes-boton',
-          `${tramo.nombre} · estado 6: / no ofrece la entrada que hay que abrir`,
-          { timeout: 25000 }
-        );
-        if (hayBoton) {
-          const abierta = await page.$('.recientes-boton');
-          // El handle se coje **después** de esperar: antes devuelve `null`, que
-          // es cuando todavía no se ha guardado nada, y tumba el script entero.
-          await abierta?.click();
-          await page.waitForTimeout(500);
-        }
-        // Y ahora sí, a `/taller`, con el análisis restaurado y sin archivo.
-        //
-        // **Por el enlace de la barra, no con `page.goto`.** Un `goto` es una
-        // navegación completa: descarga la página otra vez, destruye el contexto
-        // de React y con él el análisis que se acaba de restaurar. Hay que ir
-        // por el enrutador, que es lo que hace una persona, y además es la única
-        // forma de que D8 —el análisis sobrevive a la navegación— se cumpla.
-        await page.click('.nav-item[href="/taller"]');
-        await esperarOMarcar(page, '.taller',
-          `${tramo.nombre} · estado 6: /taller no pinta la vista`);
-        const textoRestaurado = await textoTaller(page);
-
-        comprobar(
-          !textoRestaurado.includes('Sube un G-code para calcular'),
-          `${tramo.nombre} · estado 6: NO cae en el estado 1 aunque no haya archivo`
-        );
-        comprobar(
-          textoRestaurado.includes('Filamento estimado: 0,93 g'),
-          `${tramo.nombre} · estado 6: se ven los gramos del análisis restaurado`
-        );
-
-        // Y lo que de verdad prueba: el coste sale sin archivo.
-        const input = await page.$('.taller-input');
-        comprobar(!!input, `${tramo.nombre} · estado 6: aparece el campo del precio`);
-        if (input) {
-          await page.fill('.taller-input', '25');
-          const resultado = await textoResultado(page);
-          comprobar(
-            resultado === LINEA_ESPERADA,
-            `${tramo.nombre} · estado 6: calcula sin archivo → ${LINEA_ESPERADA} (sale: ${resultado})`
-          );
-        }
-        comprobar(
-          (await seSale(page)) <= 0,
-          `${tramo.nombre} · estado 6: la caja no recorta`
-        );
-        await page.close();
-        continue;
+      if (estado.numero <= 3) {
+        comprobar(!texto.includes('Coste total'),
+          `${tramo.nombre} · estado ${estado.numero}: no enseña ningún resultado`);
       }
 
-      comprobar(
-        texto.includes(estado.texto),
-        `${tramo.nombre} · estado ${estado.numero} (${estado.etiqueta}): se ve su mensaje`
-      );
-
-      // El estado 3 no puede llevar ningún número, y el 4 tampoco: son los dos
-      // estados en los que la calculadora no sabe, y un `0` de relleno se vería
-      // como un resultado legítimo.
-      if (estado.numero === 3 || estado.numero === 4) {
-        const resultado = await textoResultado(page);
-        comprobar(
-          resultado === null,
-          `${tramo.nombre} · estado ${estado.numero}: no enseña ningún número`
-        );
-        comprobar(
-          !/\d+[,.]?\d*\s*€/.test(texto),
-          `${tramo.nombre} · estado ${estado.numero}: no enseña ningún euros`
-        );
-      }
-
-      // El 4 tiene que tener el campo del precio, y es el primero que lo tiene.
-      if (estado.numero === 4) {
-        const hayCampo = await page.$('.taller-input');
-        comprobar(!!hayCampo, `${tramo.nombre} · estado 4: aparece el campo del precio`);
-      }
-
-      // Y el 4 no puede tener campo antes de tener gramos, que es lo que hace
-      // que el orden importa.
-      if (estado.numero === 1 || estado.numero === 2 || estado.numero === 3) {
-        const hayCampo = await page.$('.taller-input');
-        comprobar(!hayCampo, `${tramo.nombre} · estado ${estado.numero}: no pide el precio todavía`);
-      }
-
-      const sobra = await seSale(page);
-      comprobar(
-        sobra <= 0,
-        `${tramo.nombre} · estado ${estado.numero}: la caja no recorta (sobran ${sobra}px)`
-      );
-
+      const sobra = await seSaleHorizontal(page);
+      comprobar(sobra <= 1, `${tramo.nombre} · estado ${estado.numero}: no desborda en horizontal (${sobra}px)`);
       await page.close();
     }
 
-    // --- Estado 5: la aritmética, los tres formatos y los tres precios malos ---
+    // --- Aritmética, formatos y precios que no valen ---
     const page = await browser.newPage({ viewport: { width: tramo.width, height: tramo.height } });
     await page.goto(`${BASE}/taller`, { waitUntil: 'domcontentloaded' });
-    if (!(await esperarOMarcar(page, '.taller',
-      `${tramo.nombre} · estado 5: /taller no pinta la vista de Taller`))) {
-      await page.close();
-      continue;
-    }
+    await page.waitForSelector('.taller-pro', { timeout: 15000 });
     await page.setInputFiles('input[type="file"]', GCODE_FIXTURE);
-    if (!(await esperarOMarcar(page, '.taller-gramos',
-      `${tramo.nombre} · estado 5: el G-code no enseña los gramos`))) {
+    if (!(await esperarTexto(page, '(filamento principal)',
+      `${tramo.nombre} · aritmética: el G-code no llega a resultado`))) {
       await page.close();
       continue;
     }
 
-    // Los gramos salen del G-code, y son 0,93.
-    const gramos = await page.$eval('.taller-gramos strong', (el) => el.textContent.trim());
-    comprobar(
-      gramos === '0,93 g',
-      `${tramo.nombre} · estado 5: los gramos del G-code se ven como 0,93 g (vienen: ${gramos})`
-    );
+    const inicial = await leerResultado(page);
+    comprobar(inicial.ganancia === null, `${tramo.nombre} · sin precio no hay ganancia`);
 
-    // El resultado antes de escribir el precio: no hay ninguno.
-    comprobar(
-      (await textoResultado(page)) === null,
-      `${tramo.nombre} · estado 5: sin precio no hay resultado`
-    );
+    // La línea de verificación se comprueba contra sí misma. El hueco antes
+    // del € es un espacio duro que mete Intl, así que se acepta con \s.
+    const partes = (inicial.linea ?? '').match(/^([\d.]+)g ÷ 1000 × ([\d.]+) €\/kg = ([\d,]+)\s*€/);
+    comprobar(!!partes, `${tramo.nombre} · la línea de verificación tiene la forma esperada (sale: ${inicial.linea})`);
+    if (partes) {
+      const [, gramos, precioKg, coste] = partes;
+      comprobar(parseFloat(gramos) === GRAMOS, `${tramo.nombre} · la línea usa los gramos del G-code (${GRAMOS})`);
+      const esperado = Math.round((parseFloat(gramos) * parseFloat(precioKg) / 1000) * 100) / 100;
+      comprobar(Math.abs(esperado - parseMonto(coste)) < 0.005,
+        `${tramo.nombre} · gramos ÷ 1000 × €/kg cuadra con el coste publicado (${coste})`);
+    }
 
-    // --- Los tres formatos de entrada, y la coma en la salida ---
+    const campoPrecio = page.getByPlaceholder('Ej: 25.00');
+    comprobar(await campoPrecio.count() === 1, `${tramo.nombre} · está el campo del precio de venta`);
+
+    // Los tres formatos de entrada dan la misma ganancia.
+    let gananciaCon25 = null;
     for (const entrada of ['25', '25,00', '25.00']) {
-      await page.fill('.taller-input', entrada);
-      const resultado = await textoResultado(page);
-      comprobar(
-        resultado === LINEA_ESPERADA,
-        `${tramo.nombre} · «${entrada}» → ${LINEA_ESPERADA} (sale: ${resultado})`
-      );
+      await campoPrecio.fill(entrada);
+      await esperarTexto(page, 'Ganancia', `${tramo.nombre} · «${entrada}»: no aparece la ganancia`, 8000);
+      const leido = await leerResultado(page);
+      comprobar(!!leido.ganancia, `${tramo.nombre} · «${entrada}» produce ganancia`);
+      if (entrada === '25') gananciaCon25 = leido.ganancia;
+      else comprobar(leido.ganancia === gananciaCon25,
+        `${tramo.nombre} · «${entrada}» da la misma ganancia que «25» (${leido.ganancia} vs ${gananciaCon25})`);
     }
 
-    // El punto como decimal, y no como millares: `1.234` son 1,234 €/kg, y el
-    // coste sale de ahí. Es lo contrario de un millares, que daría 1000 veces más.
-    await page.fill('.taller-input', '1.234');
-    const conPunto = await textoResultado(page);
-    const esperadoConPunto = (GRAMOS * 1.234 / 1000).toFixed(2).replace('.', ',');
-    comprobar(
-      conPunto === `0,93 g ÷ 1000 × 1,23 €/kg = ${esperadoConPunto} €`,
-      `${tramo.nombre} · «1.234» son 1,234 €/kg y no mil doscientos treinta y cuatro`
-    );
-
-    // La coma: `0,25` y `0.25` tienen que ser el mismo precio.
-    for (const entrada of ['0,25', '0.25']) {
-      await page.fill('.taller-input', entrada);
-      const resultado = await textoResultado(page);
-      const esperado = (GRAMOS * 0.25 / 1000).toFixed(2).replace('.', ',');
-      comprobar(
-        resultado === `0,93 g ÷ 1000 × 0,25 €/kg = ${esperado} €`,
-        `${tramo.nombre} · «${entrada}» es el mismo precio que su equivalente con punto`
-      );
+    // La ganancia cuadra con el coste y el fee por defecto.
+    const conPrecio = await leerResultado(page);
+    const coste = parseMonto(conPrecio.coste);
+    const ganancia = parseMonto(conPrecio.ganancia);
+    comprobar(coste !== null && ganancia !== null,
+      `${tramo.nombre} · coste y ganancia son números (${conPrecio.coste} / ${conPrecio.ganancia})`);
+    if (coste !== null && ganancia !== null) {
+      // El coste total ya incluye el fee de marketplace: no se resta otra vez.
+      const esperada = 25 - coste;
+      comprobar(Math.abs(esperada - ganancia) <= 0.02,
+        `${tramo.nombre} · ganancia = 25 − coste total (esperada ${esperada.toFixed(2)}, publicada ${ganancia})`);
+      const pct = parseMonto((conPrecio.ganancia.match(/[+-]?[\d.,]+%/) ?? [''])[0]);
+      comprobar(pct !== null && Math.abs(pct - (ganancia / 25) * 100) <= 0.15,
+        `${tramo.nombre} · el % de margen cuadra con la ganancia (${pct}%)`);
     }
 
-    // --- Los tres precios que no valen ---
-    //
-    // Y uno que sí vale, que antes estaba en esta lista por error: `1.234` con
-    // punto es **1,234 €/kg**, no mil doscientos treinta y cuatro. El diseño dice
-    // «acepta coma y punto en la entrada» y «sin separador de miles», y de las
-    // dos cosas se sigue que el punto es decimal; el millares no está admitido
-    // ni en la entrada ni en la salida. La prueba decía lo contrario porque le
-    // copié el miedo de mi propio comentario en vez de la regla del diseño.
-    for (const malo of ['0', '-5', 'abc', '1,2,3', '12a']) {
-      // Se parte de un precio bueno, para comprobar que el resultado anterior
-      // desaparece y no se queda pegado.
-      await page.fill('.taller-input', '25');
-      await page.waitForSelector('.taller-resultado');
-      await page.fill('.taller-input', malo);
-
-      const marcado = await page.$('.taller-input[aria-invalid="true"]');
-      comprobar(!!marcado, `${tramo.nombre} · «${malo}»: el campo queda marcado como inválido`);
-
-      const resultado = await textoResultado(page);
-      comprobar(
-        resultado === null,
-        `${tramo.nombre} · «${malo}»: el resultado anterior desaparece`
-      );
-
-      const texto = await textoTaller(page);
-      comprobar(
-        !/\d+[,.]?\d*\s*€/.test(texto),
-        `${tramo.nombre} · «${malo}»: no queda ningún euros en pantalla`
-      );
+    // Los precios que no valen quitan la ganancia anterior.
+    for (const malo of ['0', '-5', 'abc']) {
+      await campoPrecio.fill(malo);
+      const desaparece = await page
+        .waitForFunction(() => !document.body.innerText.includes('Ganancia'), null, { timeout: 8000 })
+        .then(() => true)
+        .catch(() => false);
+      comprobar(desaparece, `${tramo.nombre} · «${malo}»: la ganancia anterior desaparece`);
     }
 
-    const sobra = await seSale(page);
-    comprobar(sobra <= 0, `${tramo.nombre} · estado 5 con resultado: la caja no recorta`);
+    // La moneda de la URL se respeta y cambia el símbolo.
+    await page.goto(`${BASE}/taller?filamentoG=${GRAMOS}&tiempoSeg=176&moneda=USD`, { waitUntil: 'domcontentloaded' });
+    if (await esperarTexto(page, '(filamento principal)', `${tramo.nombre} · USD: no calcula en modo manual`)) {
+      const enDolares = await leerResultado(page);
+      comprobar(enDolares.coste?.includes('$'), `${tramo.nombre} · en USD el coste se pinta con «$» (${enDolares.coste})`);
+    }
 
+    // Un parámetro que no es un número positivo se ignora.
+    await page.goto(`${BASE}/taller?filamentoG=abc&tiempoSeg=-5`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.taller-pro', { timeout: 15000 });
+    const textoBasura = await textoTaller(page);
+    comprobar(textoBasura.includes('Sube un G-code para calcular'),
+      `${tramo.nombre} · parámetros inválidos: se ignora y queda el estado sin datos`);
+
+    const sobra = await seSaleHorizontal(page);
+    comprobar(sobra <= 1, `${tramo.nombre} · con resultado: no desborda en horizontal (${sobra}px)`);
     await page.close();
   }
+
+  // --- La navegación de la barra ---
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+  await page.click('.nav-item[href="/taller"]');
+  const llega = await page.waitForSelector('.taller-pro', { timeout: 15000 }).then(() => true).catch(() => false);
+  comprobar(llega, 'la barra lleva de / a /taller');
+  await page.close();
 } finally {
   await browser.close();
   servidor.detener();

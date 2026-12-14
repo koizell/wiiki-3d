@@ -32,6 +32,7 @@ const HERRAMIENTAS = [
   { texto: 'Taller', a: '/taller' },
   { texto: 'Wiki 3D', a: '/wiki' },
   { texto: 'Máquinas', a: '/maquinas' },
+  { texto: 'Filamentos', a: '/filamentos' },
   { texto: 'Historial', a: '/historial', recargar: true },
   { texto: 'Proyectos', a: '/proyectos', recargar: true },
 ];

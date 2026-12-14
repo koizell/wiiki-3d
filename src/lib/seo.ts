@@ -21,8 +21,47 @@ export const SEO_PAGINAS: Record<string, { title: string; description: string; p
     description: 'Encuentra tu problema de impresión por el síntoma que ves en la pieza: warping en PLA o separación entre capas. Cada guía termina con las acciones que aplican a tu montaje, con su fuente.',
   },
   '/taller': {
-    path: '/taller/', title: 'Calculadora de coste de impresión 3D | wiiki-3d',
-    description: 'Calcula el coste de filamento de una impresión 3D con los gramos extraídos de tu G-code y el precio por kilogramo. Cálculo local; no incluye electricidad ni mano de obra.',
+    path: '/taller/', title: 'Taller Pro: Calculadora de coste y ganancia de impresión 3D | wiiki-3d',
+    description: 'Calcula el coste real completo (filamento, electricidad, amortización, mantenimiento, packaging, envío, fees) y la ganancia de tus impresiones 3D. Multi-moneda (50+), tasas ECB tiempo real. Precio sugerido por margen objetivo. Exporta CSV.',
+    schema: {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'Taller Pro - Calculadora Coste y Ganancia Impresión 3D',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+      featureList: [
+        'Coste filamento desde G-code real (gramos, tiempo)',
+        'Electricidad, amortización máquina, mantenimiento',
+        'Multi-moneda 50+ con tasas ECB tiempo real',
+        'Ganancia real y precio sugerido por margen objetivo',
+        'Packaging, envío, fees marketplace, diseño',
+        'Exportación CSV/PDF, línea verificación audible',
+      ],
+    },
+  },
+  '/taller/comparar': {
+    path: '/taller/comparar/', title: 'Comparativa Hacer vs Comprar vs Encargar impresión 3D | wiiki-3d',
+    description: 'Compara coste, tiempo y ventajas de imprimir tú mismo vs comprar hecho vs encargar a servicio. Calcula coste real con tu impresora vs precios mercado vs servicios industriales. Multi-moneda, exporta CSV.',
+    schema: {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'Comparativa Hacer vs Comprar vs Encargar Impresión 3D',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+      featureList: [
+        'Comparativa Hacer (tu impresora) vs Comprar (mercado) vs Encargar (servicios)',
+        'Coste real con tu impresora vs precios mercado vs servicios industriales',
+        'Tiempo estimado: impresión vs envío vs lead time servicio',
+        'Ventajas/desventajas de cada opción con recomendación automática',
+        'Multi-moneda 50+, exportación CSV',
+      ],
+    },
+  },
+  '/taller/historial': {
+    path: '/taller/historial/', title: 'Historial de cálculos del Taller | wiiki-3d',
+    description: 'Consulta, busca y ordena los cálculos de coste de impresión 3D guardados en tu navegador. Recarga un cálculo en el Taller, duplica, restaura versiones anteriores y exporta todo a CSV.',
   },
   '/acerca-de': {
     path: '/acerca-de/', title: 'Acerca de wiiki-3d: análisis y wiki de impresión 3D',
@@ -57,6 +96,10 @@ export const SEO_PAGINAS: Record<string, { title: string; description: string; p
   '/maquinas': {
     path: '/maquinas/', title: 'Catálogo de impresoras 3D comparadas | wiiki-3d',
     description: 'Catálogo de ocho impresoras 3D habituales con el origen de cada cifra —fabricante, terceros o pendiente de fichar—. Elige un filamento y ve compatibilidad, cámara y warping.',
+  },
+  '/filamentos': {
+    path: '/filamentos/', title: 'Catálogo de filamentos 3D: precio, densidad y temperaturas | wiiki-3d',
+    description: 'Perfiles de filamento con precio base por kilo, densidad, temperaturas de boquilla y cama y si piden secado: PLA, PETG, ABS, ASA, TPU, PC, PA y soportes. Elige uno y se abre en el Taller con él cargado.',
   },
   '/validacion': {
     path: '/validacion/', title: 'Validación real del analizador: pruebas, casos y matriz de aciertos | wiiki-3d',
@@ -117,16 +160,20 @@ export function actualizarSeo(data: SeoPagina): void {
   const canonicalUrl = `${ORIGEN}${data.path}`;
   setOrRemoveLink('canonical', canonicalUrl);
 
-  // Robots (noindex)
+  // Robots (noindex). `follow` y no `nofollow`: la página no se indexa, pero sus
+  // enlaces sí se siguen, igual que decide la exportación estática.
   if (data.noindex) {
-    setOrRemoveMeta('name', 'robots', 'noindex, nofollow');
+    setOrRemoveMeta('name', 'robots', 'noindex, follow');
   } else {
     setOrRemoveMeta('name', 'robots', 'index, follow');
   }
 
-  // Structured data (JSON-LD)
+  // Structured data (JSON-LD). Sin schema se retira el de la ruta anterior: si no,
+  // navegar de una guía a una página sin marcado deja el Article de la guía pegado.
   if (data.schema) {
     setOrRemoveScript('application/ld+json', JSON.stringify(data.schema));
+  } else {
+    document.querySelector('script[type="application/ld+json"]')?.remove();
   }
 
   // lastmod (for sitemap reference, not rendered in HTML)

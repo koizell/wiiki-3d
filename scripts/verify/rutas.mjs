@@ -183,9 +183,11 @@ async function outlineDeEnfocado(page, href) {
   let measured = null;
   for (let i = 0; i < 12 && !measured; i++) {
     await page.keyboard.press('Tab');
+    // Sólo los enlaces de la barra: el logo también apunta a `/` y usa la regla
+    // genérica de foco (anillo hacia fuera), que es otro caso y no éste.
     const at = await page.evaluate(() => {
       const el = document.activeElement;
-      return el?.getAttribute?.('href') ?? null;
+      return el?.matches?.('.nav-item') ? el.getAttribute('href') : null;
     });
     if (at === href) {
       await page.waitForTimeout(400); // que acabe `transition: all .15s`
@@ -317,7 +319,7 @@ async function main() {
     const haciaDentro = parseFloat(foco?.outlineOffset) < 0;
     // El anillo por defecto de Chromium es de otro color y otro grosor, así que
     // comparar color y grosor distingue la regla de la app del anillo genérico.
-    const esLaReglaDeLaApp = foco?.outlineColor === 'rgb(96, 165, 250)'; // --accent-text
+    const esLaReglaDeLaApp = foco?.outlineColor === 'rgb(34, 211, 238)'; // --accent-text (--acc, cyan)
     check(
       `[${tramo.nombre}] el enlace activo tiene foco visible y dentro del fondo`,
       Boolean(

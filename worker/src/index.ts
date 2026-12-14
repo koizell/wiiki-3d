@@ -39,6 +39,19 @@ const JEV_API_URL = 'https://www.jevai.org/api/v1/decisions';
 /** Única ruta expuesta. Cualquier otra devuelve 404. */
 const CLASSIFY_PATH = '/classify';
 
+/**
+ * Tasas de cambio, servidas por el mismo Worker.
+ *
+ * El dato es público (BCE, vía Frankfurter) y no gasta ninguna credencial, así
+ * que esta ruta va **antes** del control de origen que protege la cuota de Jev,
+ * y responde con CORS abierto. El Worker existe aquí por el caché y por el
+ * dominio estable, no por ocultar nada: el frontend podría llamar a Frankfurter
+ * directamente, pero entonces cada visitante pagaría la latencia del origen y
+ * la disponibilidad dependería de un tercero sin caché de por medio.
+ */
+const RATES_PATH = '/tasas';
+const FRANKFURTER_URL = 'https://api.frankfurter.app/latest';
+
 /** Máximo documentado por Jev: 32 KiB, contados en bytes reales. */
 const MAX_REQUEST_BODY_BYTES = 32_768;
 
@@ -83,6 +96,54 @@ function json(
  */
 function truncate(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max)}… (${text.length} bytes)`;
+}
+
+/**
+ * Sirve las tasas de cambio de una moneda base, cacheadas una hora.
+ *
+ * El caché es el `caches.default` del runtime de Workers, no KV: es un dato
+ * regenerable que caduca solo, y KV obligaría a configurar un namespace y a
+ * mantenerlo. Si el caché falla, la respuesta sale igual: es una optimización,
+ * no parte del contrato.
+ */
+async function handleRates(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const base = (url.searchParams.get('base') ?? 'EUR').toUpperCase();
+  if (!/^[A-Z]{3}$/.test(base)) {
+    return json({ error: 'Moneda base no válida.' }, 400, '*');
+  }
+
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const cacheKey = new Request(`https://tasas.wiiki-3d.local/${base}`, { method: 'GET' });
+  const cached = await cache?.match(cacheKey);
+  if (cached) return cached;
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${FRANKFURTER_URL}?from=${base}`);
+  } catch (error) {
+    console.error('Fallo de red al pedir las tasas de cambio:', error);
+    return json({ error: 'No se pudieron obtener las tasas de cambio.' }, 502, '*');
+  }
+  if (!upstream.ok) {
+    return json({ error: 'El servicio de tasas no está disponible.' }, 502, '*');
+  }
+
+  // El cuerpo se reenvía tal cual, sin parsearlo: el Worker no tiene por qué
+  // entender el formato de Frankfurter para servirlo.
+  const response = new Response(await upstream.text(), {
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
+  try {
+    await cache?.put(cacheKey, response.clone());
+  } catch {
+    // Sin caché se sigue sirviendo; sólo se paga la llamada al origen.
+  }
+  return response;
 }
 
 /**
@@ -144,6 +205,14 @@ export default {
    * de la configuración; después la ruta; y solo al final se toca la key.
    */
   async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    // 0. Tasas de cambio: dato público sin credenciales, antes del control de
+    //    origen que protege la cuota de Jev.
+    if (url.pathname === RATES_PATH && request.method === 'GET') {
+      return handleRates(request);
+    }
+
     // 1. CORS: el preflight va antes de cualquier validación de ruta para que el
     //    navegador pueda preguntar sin recibir un error que confunda al cliente.
     if (request.method === 'OPTIONS') {
@@ -166,7 +235,6 @@ export default {
     // 3. Ruta y método. Un Worker público responde a cualquier método, así que
     //    se restringe a POST sobre la única ruta conocida en lugar de exponer
     //    todo el origin de Jev.
-    const url = new URL(request.url);
     if (url.pathname !== CLASSIFY_PATH || request.method !== 'POST') {
       return json({ error: 'Ruta no encontrada.' }, 404, env.ALLOWED_ORIGIN);
     }

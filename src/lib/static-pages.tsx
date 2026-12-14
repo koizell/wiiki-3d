@@ -15,13 +15,13 @@ import WikiIndexRoute from '../routes/WikiIndexRoute';
 import GuiaRoute from '../routes/GuiaRoute';
 import InfoRoute from '../routes/InfoRoute';
 import MaquinasRoute from '../routes/MaquinasRoute';
+import FilamentosRoute from '../routes/FilamentosRoute';
 import ValidacionRoute from '../routes/ValidacionRoute';
 import Inicio from '../components/Inicio';
 import SiteFooter from '../components/SiteFooter';
 import { AnalysisProvider } from '../state/AnalysisContext';
 import { ProveedorGuia } from '../state/useGuia.tsx';
 import { GUIAS } from './guias';
-import { lineaCalculo } from './coste';
 import { SEO_PAGINAS, seoGuia } from './seo';
 import type { SeoPagina } from './seo';
 
@@ -138,37 +138,41 @@ function PaginaHerramienta({
 }
 
 /** El texto de `/taller`: qué calcula, con qué, y qué no. */
-function TallerEstatico() {
+function TallerProEstatico() {
   return (
     <PaginaHerramienta
-      titulo="Calculadora de coste de impresión 3D"
+      titulo="Taller Pro: Calculadora de coste y ganancia de impresión 3D"
       aviso="Para calcular hace falta JavaScript y un G-code cargado: la herramienta toma los gramos del propio archivo, no de un número que se teclee."
     >
       <p>
-        El taller estima el coste del filamento a partir de los gramos que indica
-        tu G-code y el precio por kilogramo que introduzcas.
+        El Taller Pro calcula el coste real completo de una pieza impresa en 3D:
+        filamento, electricidad, amortización de máquina, mantenimiento, 
+        packaging, envío, fees de marketplace y mano de obra de diseño.
       </p>
-      <h2>Por qué los gramos no se teclean</h2>
-      <p>
-        Los gramos son una estimación del laminador para ese archivo, no una
-        medición de lo que gastó la impresora. Si el G-code no incluye ese dato,
-        el taller no muestra un coste.
-      </p>
-      <h2>Qué calcula exactamente</h2>
-      <p>
-        Gramos de filamento ÷ 1000 × precio por kilogramo. El resultado es el coste
-        estimado del filamento, sin electricidad, horas de máquina ni mano de obra.
-      </p>
-      <p>
-        Por ejemplo, {lineaCalculo(100, 20)}. La división entre 1000 pasa los gramos
-        que escribe el slicer a kilogramos, que es la unidad del precio que tecleas;
-        es la misma línea que pinta la herramienta cuando calcula.
-      </p>
-      <h2>Qué no calcula</h2>
+      <h2>Cómo funciona</h2>
+      <ol>
+        <li>Sube un G-code (extrae gramos, tiempo, material automáticamente)</li>
+        <li>Selecciona tu impresora (consumo W real, precio, vida útil)</li>
+        <li>Elige tu filamento (precio base EUR/kg, densidad, temps, secado)</li>
+        <li>Define tu moneda (50+ disponibles, tasas ECB tiempo real)</li>
+        <li>Introduce precio de venta O margen % objetivo</li>
+        <li>Obtén coste total, ganancia, ROI, precio sugerido</li>
+      </ol>
+      <h2>Qué incluye el coste</h2>
       <ul>
-        <li>Electricidad: depende de la potencia de tu máquina y del precio de tu tarifa.</li>
-        <li>Desgaste de la máquina, boquilla y mantenimiento.</li>
-        <li>El precio del filamento: no se guarda, se teclea cada vez. Un precio de hoy es un dato falso dentro de un año.</li>
+        <li>Filamento principal + soporte + secado si el material lo requiere</li>
+        <li>Electricidad: vatios reales × horas × €/kWh de tu país</li>
+        <li>Amortización: precio máquina / horas vida útil × horas impresión</li>
+        <li>Mantenimiento: coste anual prorrateado (5 años vida útil)</li>
+        <li>Extras opcionales: packaging, envío, fee marketplace (Etsy 6.5%, Amazon 15%), horas diseño</li>
+      </ul>
+      <h2>Resultados</h2>
+      <ul>
+        <li>Coste total desglosado con % por categoría</li>
+        <li>Ganancia absoluta, % margen y ROI si hay precio venta</li>
+        <li>Precio sugerido si defines margen objetivo</li>
+        <li>Línea de verificación audible: "100,00 g ÷ 1000 × 20,00 €/kg = 2,00 €"</li>
+        <li>Exportación CSV, copia verificación, compartir URL</li>
       </ul>
       <h2>Con qué se combina</h2>
       <p>
@@ -177,6 +181,72 @@ function TallerEstatico() {
         contracción y humedad cambian el resultado—, y con el{' '}
         <a href="/wiki">índice de síntomas</a> cuando el problema no es el coste sino
         el resultado.
+      </p>
+    </PaginaHerramienta>
+  );
+}
+
+/** El texto de `/taller/comparar`: qué compara y qué no. */
+function CompararEstatico() {
+  return (
+    <PaginaHerramienta
+      titulo="Comparativa: Hacer vs Comprar vs Encargar"
+      aviso="Para comparar hace falta JavaScript: introduce tus datos o ven desde Taller Pro con un G-code cargado."
+    >
+      <p>
+        La comparativa evalúa tres opciones para obtener una pieza impresa en 3D:
+      </p>
+      <ol>
+        <li><strong>Hacerlo tú</strong>: con tu impresora, filamento y electricidad. Coste real, control total, sin márgenes.</li>
+        <li><strong>Comprar hecho</strong>: precio de mercado + envío. Inmediato si hay stock, sin riesgo de fallos.</li>
+        <li><strong>Encargar a servicio</strong>: servicios industriales (PCBWay, JLCPCB, locales). Materiales avanzados, escalable para series.</li>
+      </ol>
+      <h2>Qué incluye la comparativa</h2>
+      <ul>
+        <li>Coste total por opción (filamento, electricidad, amortización, mantenimiento vs precio mercado + envío vs precio servicio)</li>
+        <li>Tiempo estimado: impresión vs envío vs lead time servicio</li>
+        <li>Ventajas/desventajas de cada opción con recomendación automática</li>
+        <li>Exportación CSV y compartir</li>
+      </ul>
+      <h2>Qué no compara</h2>
+      <ul>
+        <li>Calidad final de la pieza (depende de impresora, filamento, ajustes)</li>
+        <li>Soporte técnico post-venta (solo servicios lo ofrecen)</li>
+        <li>Garantías legales (comprar tiene más protección)</li>
+      </ul>
+      <p className="inicio-estatico-aviso">
+        Para comparar hace falta JavaScript: introduce tus datos o ven desde Taller Pro con un G-code cargado.
+      </p>
+    </PaginaHerramienta>
+  );
+}
+
+/** El texto de `/taller/historial`. */
+function HistorialTallerEstatico() {
+  return (
+    <PaginaHerramienta
+      titulo="Historial del Taller: tus cálculos guardados"
+      aviso="El historial vive en el almacenamiento de tu navegador, así que la lista necesita JavaScript."
+    >
+      <p>
+        Cada cálculo guardado desde el Taller se queda aquí con su nombre,
+        etiquetas y notas: el coste total, el desglose, la ganancia o el precio
+        sugerido, tal y como estaban cuando lo guardaste.
+      </p>
+      <h2>Qué puedes hacer con ellos</h2>
+      <ul>
+        <li>Buscarlos por nombre, etiqueta o nota, y ordenarlos por fecha, nombre o margen.</li>
+        <li>Volver a cargarlos en el Taller con su configuración, gramos y tiempo.</li>
+        <li>Duplicarlos como base de un cálculo nuevo.</li>
+        <li>Restaurar una versión anterior: se guarda como versión nueva, sin perder la actual.</li>
+        <li>Exportarlos a CSV, uno a uno o todos a la vez.</li>
+      </ul>
+      <h2>Dónde vive</h2>
+      <p>
+        En <code>localStorage</code>, en tu navegador. No hay cuentas, no se sube
+        nada y no se sincroniza entre dispositivos: si borras los datos del sitio,
+        el historial se va con ellos. Los detalles están en la{' '}
+        <a href="/privacidad">política de privacidad</a>.
       </p>
     </PaginaHerramienta>
   );
@@ -242,6 +312,7 @@ export function paginasEstaticas(): { seo: SeoPagina; html: string }[] {
   const paginas = [
     SEO_PAGINAS['/'],
     SEO_PAGINAS['/taller'],
+    SEO_PAGINAS['/taller/comparar'],
     SEO_PAGINAS['/wiki'],
     SEO_PAGINAS['/acerca-de'],
     SEO_PAGINAS['/contacto'],
@@ -250,6 +321,7 @@ export function paginasEstaticas(): { seo: SeoPagina; html: string }[] {
     SEO_PAGINAS['/metodologia'],
     SEO_PAGINAS['/terminos'],
     SEO_PAGINAS['/maquinas'],
+    SEO_PAGINAS['/filamentos'],
     SEO_PAGINAS['/validacion'],
     ...GUIAS.map(seoGuia),
   ];
@@ -262,7 +334,8 @@ export function paginasEstaticas(): { seo: SeoPagina; html: string }[] {
             <Pagina>
               <Routes>
                 <Route path="/" element={<Inicio interactivo={false} />} />
-                <Route path="/taller" element={<TallerEstatico />} />
+                <Route path="/taller" element={<TallerProEstatico />} />
+                <Route path="/taller/comparar" element={<CompararEstatico />} />
                 <Route path="/wiki" element={<WikiIndexRoute />} />
                 <Route path="/wiki/:slug" element={<GuiaRoute exportEstatico />} />
                 <Route path="/acerca-de" element={<InfoRoute pagina="acerca-de" />} />
@@ -272,6 +345,7 @@ export function paginasEstaticas(): { seo: SeoPagina; html: string }[] {
                 <Route path="/metodologia" element={<InfoRoute pagina="metodologia" />} />
                 <Route path="/terminos" element={<InfoRoute pagina="terminos" />} />
                 <Route path="/maquinas" element={<MaquinasRoute exportEstatico />} />
+                <Route path="/filamentos" element={<FilamentosRoute exportEstatico />} />
                 <Route path="/validacion" element={<ValidacionRoute exportEstatico />} />
               </Routes>
             </Pagina>
@@ -293,6 +367,7 @@ export function paginasEstaticas(): { seo: SeoPagina; html: string }[] {
 export function paginasDeHerramienta(): { seo: SeoPagina; html: string }[] {
   const definiciones: { seo: SeoPagina; nodo: React.ReactNode }[] = [
     { seo: SEO_PAGINAS['/historial'], nodo: <HistorialEstatico /> },
+    { seo: SEO_PAGINAS['/taller/historial'], nodo: <HistorialTallerEstatico /> },
     { seo: SEO_PAGINAS['/proyectos'], nodo: <ProyectosEstatico /> },
   ];
   return definiciones.map(({ seo, nodo }) => ({

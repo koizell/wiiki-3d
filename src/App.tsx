@@ -13,7 +13,7 @@ import {
   useLocation,
 } from 'react-router-dom';
 import UploadRoute from './routes/UploadRoute';
-import AnalysisPanel from './components/AnalysisPanel';import RielWiki from './components/RielWiki';
+import AnalysisPanel from './components/AnalysisPanel';
 import { IconoInicio, IconoProyectos, IconoTaller, IconoWiki } from './components/NavIconos';
 import SiteFooter from './components/SiteFooter';
 import SkipLink from './components/SkipLink';
@@ -62,8 +62,17 @@ const MaquinasRoute = lazy(() => import('./routes/MaquinasRoute'));
  * la portada entra; lo que se abre por decisión de quien navega,
  * espera.
  */
-const TallerRoute = lazy(() => import('./routes/TallerRoute'));
+const TallerProRoute = lazy(() => import('./routes/TallerProRoute'));
+const CompararRoute = lazy(() => import('./routes/CompararRoute'));
+const TallerHistorialRoute = lazy(() => import('./routes/TallerHistorialRoute'));
+const FilamentosRoute = lazy(() => import('./routes/FilamentosRoute'));
 const HistorialRoute = lazy(() => import('./routes/HistorialRoute'));
+/*
+ * El carril de la wiki también va en `lazy`, y por el mismo motivo que las
+ * rutas: importa el registro completo de guías. Sólo se monta en
+ * `/wiki/:slug`, así que quien no abre una guía no paga su contenido.
+ */
+const RielWiki = lazy(() => import('./components/RielWiki'));
 const ProyectosRoute = lazy(() => import('./routes/ProyectosRoute'));
 
 /**
@@ -122,7 +131,8 @@ const RUTAS_DESPLAZABLES = [
   /^\/metodologia$/,
   /^\/terminos$/,
   /^\/maquinas$/,
-  /^\/taller$/,
+  /^\/filamentos$/,
+  /^\/taller(\/|$)/,
   /^\/historial$/,
   /^\/proyectos$/,
 ];
@@ -361,7 +371,9 @@ function AppShell() {
                 />
               </>
             ) : (
-              <RielWiki />
+              <Suspense fallback={<div className="riel" aria-hidden="true" />}>
+                <RielWiki />
+              </Suspense>
             )}
           </aside>}
         </div>
@@ -443,11 +455,12 @@ function App() {
             <Route element={<AppShell />}>
               <Route path="/" element={<UploadRoute />} />
               {/*
-                Taller no va con `lazy` a propósito: son unos pocos kilobytes de
-                aritmética y una caja de texto, y se entra desde la barra siempre.
-                Pedir otro chunk para esto sólo añadiría una espera.
+                Taller Pro: va en lazy porque es más pesado (motor de cálculo, catálogos, UI compleja).
+                Se entra desde la barra siempre.
               */}
-              <Route path="/taller" element={<TallerRoute />} />
+              <Route path="/taller" element={<TallerProRoute />} />
+              <Route path="/taller/comparar" element={<CompararRoute />} />
+              <Route path="/taller/historial" element={<TallerHistorialRoute />} />
               <Route path="/wiki" element={<WikiIndexRoute />} />
               {/*
                 Va **después** de `/wiki` y no antes a propósito. En React Router el
@@ -473,6 +486,7 @@ function App() {
               <Route path="/metodologia" element={<InfoRoute pagina="metodologia" />} />
               <Route path="/terminos" element={<InfoRoute pagina="terminos" />} />
               <Route path="/maquinas" element={<MaquinasRoute />} />
+              <Route path="/filamentos" element={<FilamentosRoute />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

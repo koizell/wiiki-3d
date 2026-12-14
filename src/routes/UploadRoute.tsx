@@ -1,5 +1,4 @@
 import { lazy, Suspense, useState } from "react";
-import VisorTrayectoria from "../components/VisorTrayectoria";
 import { Recomendacion } from "../components/AnalysisPanel";
 import { MODO_CLASIFICACION } from "../services/JevService";
 import { useTrayectoria } from "../state/useTrayectoria";
@@ -31,6 +30,15 @@ import RevisionMalla, { VeredictoMalla } from "../components/RevisionMalla";
  * el chunk de three.js para pintar «Sin implementar».
  */
 const LazyViewer3D = lazy(() => import("../components/Viewer3D"));
+
+/*
+ * El visor de trayectoria también dibuja con three.js, y también va bajo
+ * demanda. Era el otro camino por el que three.js entraba en el chunk inicial:
+ * el visor de malla ya era `lazy`, pero este se importaba de forma estática y
+ * arrastraba la librería entera antes de que hubiera ninguna trayectoria que
+ * dibujar. Sólo se monta con un G-code cuya trayectoria ya se ha leído.
+ */
+const LazyVisorTrayectoria = lazy(() => import("../components/VisorTrayectoria"));
 
 /**
  * La pantalla de subida, que es la ruta `/`.
@@ -330,7 +338,9 @@ function UploadRoute() {
             {trayectoriaSuelta.fase === "lista" && (trayectoriaSuelta.trayectoria.movimientos === 0 ? (
               <p className="archivo-nota">No se encontraron movimientos para dibujar.</p>
             ) : (
-              <VisorTrayectoria trayectoria={trayectoriaSuelta.trayectoria} />
+              <Suspense fallback={<div className="visor-trayectoria-cargando" role="status">Cargando visor de trayectoria…</div>}>
+                <LazyVisorTrayectoria trayectoria={trayectoriaSuelta.trayectoria} />
+              </Suspense>
             ))}
           </>
         )}

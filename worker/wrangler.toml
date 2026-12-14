@@ -5,6 +5,11 @@ compatibility_date = "2025-01-01"
 [vars]
 ALLOWED_ORIGIN = "https://wiiki-3d.com"
 
+# Este Worker sirve dos rutas:
+#   POST /classify  proxy de Jev (protegido por ALLOWED_ORIGIN y la API key)
+#   GET  /tasas     tasas de cambio del BCE vía Frankfurter, cacheadas 1 h
+# El frontend apunta a la base de este Worker con VITE_TASAS_URL.
+
 # JEV_API_KEY va con `wrangler secret put JEV_API_KEY`, NUNCA aquí.
 #
 # Es la razón de existir de este Worker: el frontend es estático y se sirve desde

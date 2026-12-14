@@ -116,6 +116,21 @@ comprobar('el registro ligero de slugs coincide con el registro de contenido', (
   assert.deepEqual(slugsGuias(), [...registroLigero.SLUGS_GUIAS]);
 });
 
+/*
+ * La portada lee el síntoma y el dibujo del registro ligero, no del contenido.
+ * Si una guía se edita y la copia no, la portada enseñaría una tarjeta que ya no
+ * es la guía: se comprueba campo a campo, y también que no sobre ninguna.
+ */
+comprobar('las fichas ligeras de la portada coinciden con cada guía', () => {
+  assert.ok(registroLigero, 'falta src/content/guias/registro-ligero.ts');
+  const fichas = registroLigero.FICHAS_LIGERAS;
+  assert.deepEqual(Object.keys(fichas).sort(), GUIAS.map((guia) => guia.slug).sort());
+  for (const guia of GUIAS) {
+    assert.equal(fichas[guia.slug]?.sintoma, guia.sintoma, `${guia.slug}: síntoma desincronizado`);
+    assert.equal(fichas[guia.slug]?.dibujo, guia.dibujo, `${guia.slug}: dibujo desincronizado`);
+  }
+});
+
 comprobar('la medición conserva todos los IDs controlados de variables y opciones', () => {
   for (const guia of GUIAS) {
     for (const variable of guia.variables) {

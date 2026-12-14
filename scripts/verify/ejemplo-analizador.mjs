@@ -103,11 +103,19 @@ try {
     await seleccionar(page, 'Seleccionar Archivo', primero.archivo);
     await comprobarMetadatos(page, '37.5 g');
     await page.getByRole('link', { name: 'Calcular el coste de filamento' }).click();
-    await page.getByLabel('Precio del filamento (€/kg)').fill('24');
-    // Reproducir la cuenta sin importar la calculadora: 37,5 g son 0,0375 kg.
-    const coste = (0.0375 * 24).toFixed(2).replace('.', ',');
-    assert.equal(await page.locator('.taller-resultado').innerText(),
-      `37,50 g ÷ 1000 × 24,00 €/kg = ${coste} €`);
+    await page.locator('.taller-resultado').getByText('(filamento principal)').waitFor({ timeout: 20000 });
+    /*
+     * La cuenta se reproduce leyendo el precio del catálogo de la propia línea,
+     * en vez de fijarlo aquí: el catálogo cambia y esta prueba no debería
+     * romperse por un precio nuevo. 37,5 g son 0,0375 kg.
+     */
+    // Intl separa el importe del símbolo con un espacio duro: se normaliza.
+    const linea = (await page.locator('.taller-resultado').innerText())
+      .split('\n').map((l) => l.replace(/\u00a0/g, ' ').trim()).find((l) => l.includes('(filamento principal)'));
+    const [, gramos, precioKg] = linea.match(/^([\d.]+)g ÷ 1000 × ([\d.]+) €\/kg =/);
+    assert.equal(gramos, '37.5', 'los gramos son los del G-code');
+    const coste = (0.0375 * Number(precioKg)).toFixed(2).replace('.', ',');
+    assert.equal(linea, `37.5g ÷ 1000 × ${Number(precioKg).toFixed(2)} €/kg = ${coste} € (filamento principal)`);
     console.log(`OK Con gramos: metadatos reconocidos y ${coste} € de filamento en Taller`);
 
     await page.getByRole('banner').getByRole('link', { name: 'wiiki-3d, ir al inicio' }).click();
@@ -115,7 +123,7 @@ try {
     await comprobarMetadatos(page, '—');
     await page.getByRole('link', { name: 'Calcular el coste de filamento' }).click();
     await page.getByText('Tu slicer no escribió los gramos consumidos. Sin ese dato no se puede calcular el coste.').waitFor();
-    assert.equal(await page.getByLabel('Precio del filamento (€/kg)').count(), 0);
+    assert.equal(await page.getByPlaceholder('Ej: 25.00').count(), 0, 'sin gramos no se pide precio');
     assert.equal(await page.locator('.taller-resultado').count(), 0);
     assert.deepEqual(errores, [], 'El análisis de los dos ejemplos funciona sin WebGL ni errores de JavaScript');
     console.log('OK Sin gramos: mismos metadatos, guion en Filamento y ningún coste en Taller');

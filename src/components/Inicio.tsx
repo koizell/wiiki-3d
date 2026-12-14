@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import CabeceraRuta from './CabeceraRuta';
 import DibujoSintoma from './DibujoSintoma';
-import { GUIAS, guiaPorSlug } from '../lib/guias';
+import { SLUGS_GUIAS, FICHAS_LIGERAS } from '../content/guias/registro-ligero';
+import { temperaturaCama } from '../content/guias/temperatura-cama';
+import { temperaturaHotend } from '../content/guias/temperatura-hotend';
 import type { Guia } from '../content/guias/tipos';
 import { registrarEvento } from '../lib/analitica';
-import { IconoInicio, IconoTaller, IconoWiki, IconoProyectos } from './NavIconos';
+import { IconoInicio, IconoTaller, IconoWiki, IconoProyectos, IconoFilamentos } from './NavIconos';
 
 /**
  * Lo que hay en el inicio además de la zona de subida.
@@ -34,14 +36,19 @@ import { IconoInicio, IconoTaller, IconoWiki, IconoProyectos } from './NavIconos
  * en los dos. No es duplicación: es la misma pieza renderizada dos veces, que es lo
  * que hace el resto del sitio con las guías.
  *
- * ## Por qué reutiliza `GUIAS` y no una copia
+ * ## Por qué no importa el registro completo de guías
  *
- * Porque `RielWiki` —el carril de la columna derecha— ya importa `lib/guias` de
- * forma estática, así que el contenido de las guías **ya está en el chunk de
- * entrada**. Importarlo aquí no añade peso que no estuviera ya, y una copia a mano
- * de los tres síntomas se desincronizaría del texto de la guía en cuanto alguien
- * lo cambiara. El dibujo es el mismo componente que usa el índice: el que reconoce
- * su pieza en la tarjeta llega a la guía con el diagnóstico empezado.
+ * Lo hacía, y era lo que metía las 33 guías enteras en el chunk de entrada. De
+ * una guía, la portada sólo lee el `slug`, el `sintoma` y el `dibujo`, así que
+ * esos campos viven en el registro ligero (`registro-ligero.ts`) y el cuerpo de
+ * cada guía se queda en el chunk de la wiki, que sólo se pide al abrir una.
+ * `verify:guias` comprueba que la copia ligera no se desincronice.
+ *
+ * La tabla de temperaturas sí necesita el contenido de dos guías, y las importa
+ * directamente: son dos, no treinta y tres.
+ *
+ * El dibujo es el mismo componente que usa el índice: el que reconoce su pieza
+ * en la tarjeta llega a la guía con el diagnóstico empezado.
  */
 
 /**
@@ -119,11 +126,11 @@ const MATERIALES: { fila: string; cama: string[]; boquilla: string[] }[] = [
  * a rellenarla con una cifra que nadie ha verificado.
  */
 function temperaturasDeReferencia(): FilaTemperatura[] {
-  const cama = guiaPorSlug('temperatura-cama');
-  const boquilla = guiaPorSlug('temperatura-hotend');
+  const cama: Guia = temperaturaCama;
+  const boquilla: Guia = temperaturaHotend;
 
-  const detalle = (guia: Guia | null, variableId: string, opcionId: string): string | null =>
-    guia?.variables.find((v) => v.id === variableId)?.opciones.find((o) => o.id === opcionId)
+  const detalle = (guia: Guia, variableId: string, opcionId: string): string | null =>
+    guia.variables.find((v) => v.id === variableId)?.opciones.find((o) => o.id === opcionId)
       ?.detalle ?? null;
 
   return MATERIALES.map(({ fila, cama: idsCama, boquilla: idsBoquilla }) => ({
@@ -225,9 +232,7 @@ interface InicioProps {
 }
 
 export default function Inicio({ interactivo = true, children }: InicioProps) {
-  const destacadas = DESTACADAS.map((slug) => guiaPorSlug(slug)).filter(
-    (g): g is Guia => g !== null
-  );
+  const destacadas = DESTACADAS.map((slug) => ({ slug, ...FICHAS_LIGERAS[slug] }));
   const filas = temperaturasDeReferencia();
 
   return (
@@ -315,7 +320,7 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
               </span>
               <span className="inicio-cta-texto">
                 <strong>Buscar un síntoma</strong>
-                <span className="inicio-cta-sub">{GUIAS.length} problemas cubiertos</span>
+                <span className="inicio-cta-sub">{SLUGS_GUIAS.length} problemas cubiertos</span>
               </span>
             </Link>
           </div>
@@ -378,7 +383,7 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
           ))}
         </ul>
         <Link className="inicio-sintomas-enlace" to="/wiki">
-          Ver los {GUIAS.length} problemas cubiertos →
+          Ver los {SLUGS_GUIAS.length} problemas cubiertos →
         </Link>
       </section>
 
@@ -395,9 +400,21 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
             <IconoTaller className="nav-icon" />
           </span>
           <div className="inicio-modulo-contenido">
-            <span className="inicio-modulo-titulo">Taller</span>
+            <span className="inicio-modulo-titulo">Taller Pro</span>
             <span className="inicio-modulo-detalle">
-              Calcula el coste de filamento con los gramos de tu G-code
+              Coste real, ganancia y precio sugerido de tu pieza
+            </span>
+          </div>
+          <span className="inicio-modulo-flecha" aria-hidden="true">→</span>
+        </Link>
+        <Link className="inicio-modulo" to="/taller/comparar">
+          <span className="inicio-modulo-icono" aria-hidden="true">
+            <IconoTaller className="nav-icon" />
+          </span>
+          <div className="inicio-modulo-contenido">
+            <span className="inicio-modulo-titulo">Comparar</span>
+            <span className="inicio-modulo-detalle">
+              Hacer, comprar o encargar: cuál te sale mejor
             </span>
           </div>
           <span className="inicio-modulo-flecha" aria-hidden="true">→</span>
@@ -410,6 +427,18 @@ export default function Inicio({ interactivo = true, children }: InicioProps) {
             <span className="inicio-modulo-titulo">Máquinas</span>
             <span className="inicio-modulo-detalle">
               8 impresoras con specs verificados y origen de cada dato
+            </span>
+          </div>
+          <span className="inicio-modulo-flecha" aria-hidden="true">→</span>
+        </Link>
+        <Link className="inicio-modulo" to="/filamentos">
+          <span className="inicio-modulo-icono" aria-hidden="true">
+            <IconoFilamentos className="nav-icon" />
+          </span>
+          <div className="inicio-modulo-contenido">
+            <span className="inicio-modulo-titulo">Filamentos</span>
+            <span className="inicio-modulo-detalle">
+              24 perfiles con precio, densidad y temperaturas
             </span>
           </div>
           <span className="inicio-modulo-flecha" aria-hidden="true">→</span>

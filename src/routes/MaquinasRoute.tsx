@@ -4,6 +4,7 @@ import MaquinaSVG from '../components/MaquinaSVG';
 import { FILAMENTOS, MAQUINAS, filamentoPorId } from '../content/maquinas/catalogo';
 import { CAMPOS_CLAVE, CAMPOS_FICHA, TEXTO_ORIGEN } from '../content/maquinas/tipos';
 import type { Familia, Maquina } from '../content/maquinas/tipos';
+import { IMPRESORAS_CATALOGO } from '../lib/coste-pro/catalogos';
 import { estadoFilamento, rizaria } from '../lib/maquinas';
 
 const FICHA_A1 = 'https://bambulab.com/en/a1/tech-specs';
@@ -279,6 +280,14 @@ export default function MaquinasRoute({ exportEstatico = false }: { exportEstati
                 {m.marca} {m.modelo}
               </h2>
               <Veredicto maquina={m} filamento={filamento} exportEstatico={exportEstatico} />
+              {/* Sólo se enlaza si el Taller tiene esta máquina en su catálogo de coste. */}
+              {IMPRESORAS_CATALOGO.some((i) => i.id === m.slug) && (
+                <p>
+                  <Link className="enlace-guia" to={`/taller?impresora=${m.slug}`}>
+                    Calcular su coste en el Taller →
+                  </Link>
+                </p>
+              )}
               <dl className="maquina-campos">
                 {CAMPOS_CLAVE.map((campo) => (
                   <FilaCampo key={campo} maquina={m} campo={campo} />

@@ -24,9 +24,10 @@
  *  4. **Las cifras van en `tabular-nums`**, para que dos números distintos no parezcan
  *     el mismo por el ancho de su cifra.
  *
- *  5. **Las cuatro fuentes cargan** y la línea no cambia de ancho al cargarlas: el
- *     FOUT que produce un salto de texto es un CLS que no sale en el `layout-shift`
- *     del observer, porque el observer sólo ve lo que se mueve después.
+ *  5. **Las fuentes del sitio cargan** y la línea no cambia de ancho al cargarlas:
+ *     el FOUT que produce un salto de texto es un CLS que no sale en el
+ *     `layout-shift` del observer, porque el observer sólo ve lo que se mueve
+ *     después.
  *
  * Uso:  npm run verify:animacion
  * Sale con código 1 si algo falla.
@@ -37,12 +38,10 @@ import { arrancarPreview } from './probe.mjs';
 
 const RUTAS = ['/', '/wiki/warping-pla', '/taller'];
 
-/** Las cuatro fuentes y sus pesos, tal como están en `src/estilos/fuentes.css`. */
+/** Las fuentes y sus pesos, tal como están en `src/estilos/fuentes.css`. */
 const FUENTES = [
   { familia: 'IBM Plex Sans', estilo: '400' },
   { familia: 'IBM Plex Sans', estilo: '600' },
-  { familia: 'IBM Plex Mono', estilo: '400' },
-  { familia: 'IBM Plex Mono', estilo: '500' },
 ];
 
 const checks = [];

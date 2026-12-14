@@ -21,7 +21,7 @@ const raiz = new URL('../../', import.meta.url).pathname;
 const dist = join(raiz, 'dist');
 const BASE = process.env.BASE_URL ?? (await startPreview()) ?? 'http://127.0.0.1:4173';
 const slugs = GUIAS.map((g) => g.slug);
-const rutas = ['/wiki', '/acerca-de', '/contacto', '/privacidad', '/autor', '/maquinas', ...slugs.map((s) => `/wiki/${s}`)];
+const rutas = ['/wiki', '/acerca-de', '/contacto', '/privacidad', '/autor', '/maquinas', '/filamentos', ...slugs.map((s) => `/wiki/${s}`)];
 const origen = 'https://wiiki-3d.com';
 const canonical = (ruta) => `${origen}${ruta === '/' ? '/' : `${ruta}/`}`;
 let pruebas = 0;
@@ -122,21 +122,27 @@ try {
     if (ruta.startsWith('/wiki/')) {
       const json = await page.locator('#wiki-schema').textContent();
       const guia = GUIAS.find((g) => `/wiki/${g.slug}` === ruta);
-      comprobar(`${ruta}: JSON-LD describe una WebPage con sus metadatos`, () => {
-        const schema = JSON.parse(json);
-        assert.equal(schema['@context'], 'https://schema.org');
-        assert.equal(schema['@type'], 'WebPage');
-        assert.equal(schema.url, canonical(ruta));
-        assert.equal(schema.mainEntityOfPage, canonical(ruta));
-        assert.equal(schema.name, `${guia.sintoma}: ${guia.titulo}`);
-        assert.equal(schema.description, [guia.resumen, guia.resumenExtra].filter(Boolean).join(' '));
-        assert.equal(schema.inLanguage, 'es');
+      // El marcado es un `@graph`: el artículo de la guía y sus migas.
+      const grafo = JSON.parse(json)['@graph'] ?? [];
+      const articulo = grafo.find((n) => n['@type'] === 'Article');
+      const migas = grafo.find((n) => n['@type'] === 'BreadcrumbList');
+      comprobar(`${ruta}: JSON-LD describe un Article con sus metadatos`, () => {
+        assert.equal(grafo.length, 2, 'el grafo publica el artículo y las migas, ni más ni menos');
+        assert.equal(articulo?.['@context'], 'https://schema.org');
+        assert.equal(articulo?.['@type'], 'Article');
+        assert.equal(articulo.mainEntityOfPage?.['@id'], canonical(ruta));
+        assert.equal(articulo.headline, `${guia.sintoma} | ${guia.titulo} | wiiki-3d`);
+        assert.equal(articulo.description, guia.resumen);
+        assert.equal(articulo.inLanguage, 'es-ES');
+        assert.equal(migas?.['@context'], 'https://schema.org');
+        assert.equal(migas.itemListElement.at(-1)?.item, canonical(ruta));
       });
       comprobar(`${ruta}: no presenta acciones condicionadas como pasos universales`, () => {
-        const schema = JSON.parse(json);
-        assert.ok(!Object.hasOwn(schema, 'step'), 'las reglas no son una secuencia universal');
-        assert.ok(!json.includes('HowToStep'));
-        assert.ok(!Object.hasOwn(schema, 'totalTime'), 'totalTime no corresponde a WebPage');
+        assert.ok(!Object.hasOwn(articulo, 'step'), 'las reglas no son una secuencia universal');
+        assert.ok(!Object.hasOwn(articulo, 'totalTime'), 'totalTime no corresponde a un Article');
+        // El HowTo sólo puede venir de la sección de prueba, que sí es una
+        // secuencia real; una guía sin prueba no puede publicar pasos.
+        if (!guia.prueba) assert.ok(!json.includes('HowToStep'), 'sin prueba no hay pasos de HowTo');
       });
       /*
        * Fecha real y declarada, no inventada.
@@ -149,11 +155,10 @@ try {
        * nacimiento. Si alguien vuelve a añadirla, sale aquí.
        */
       comprobar(`${ruta}: publica la fecha de revisión y el autor`, () => {
-        const schema = JSON.parse(json);
-        assert.equal(schema.datePublished, undefined);
-        assert.equal(schema.dateModified, guia.actualizado);
-        assert.equal(schema.author?.['@type'], 'Organization');
-        assert.equal(schema.author?.name, guia.autor.nombre);
+        assert.equal(articulo.datePublished, undefined);
+        assert.equal(articulo.dateModified, guia.actualizado);
+        assert.equal(articulo.author?.['@type'], 'Organization');
+        assert.equal(articulo.author?.name, guia.autor.nombre);
       });
       /*
        * El contenido sin JavaScript.
@@ -342,7 +347,10 @@ try {
   const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
   comprobar('sitemap sólo con destinos indexables existentes', () => {
     for (const ruta of ['/', '/taller', ...rutas]) assert.ok(sitemap.includes(`<loc>${canonical(ruta)}</loc>`));
-    assert.ok(!sitemap.includes('/proyectos') && !sitemap.includes('/historial'));
+    // URL exacta y no subcadena: `/taller/historial/` contiene «/historial» y sí es indexable.
+    for (const ruta of ['/proyectos', '/historial']) {
+      assert.ok(!sitemap.includes(`<loc>${canonical(ruta)}</loc>`), `${ruta} no debe estar en el sitemap`);
+    }
     assert.ok(readFileSync(join(dist, 'robots.txt'), 'utf8').includes(`Sitemap: ${origen}/sitemap.xml`));
   });
   for (const ruta of ['/proyectos', '/historial']) comprobar(`${ruta}: noindex en HTML`, () => {
@@ -371,7 +379,23 @@ try {
     assert.equal(await page.locator('head meta[name="description"]').count(), 1);
     const noindex = ['/historial', '/proyectos', '/wiki/no-existe'].includes(ruta);
     assert.equal(await page.locator('head meta[name="robots"]').getAttribute('content'), noindex ? 'noindex, follow' : 'index, follow');
-    assert.equal(await page.locator('#wiki-schema').count(), ruta === conSchema ? 1 : 0);
+    /*
+     * El JSON-LD tiene que ser el de la ruta actual, no el de la anterior.
+     *
+     * No se busca `#wiki-schema`: ese id lo pone la exportación estática, y en
+     * cuanto React navega, `actualizarSeo` reemplaza el script por uno sin id.
+     * Lo que se compara es el contenido: el único `ld+json` de una guía es su
+     * Article, y en cualquier otra ruta no puede quedar ninguno.
+     */
+    const esquemas = await page.locator('head script[type="application/ld+json"]').allTextContents();
+    if (ruta === conSchema) {
+      const guia = GUIAS.find((g) => `/wiki/${g.slug}` === ruta);
+      const articulo = esquemas.flatMap((t) => JSON.parse(t)['@graph'] ?? []).find((n) => n['@type'] === 'Article');
+      assert.ok(articulo, 'falta el Article de la guía actual');
+      assert.equal(articulo.headline, `${guia.sintoma} | ${guia.titulo} | wiiki-3d`);
+    } else {
+      assert.ok(esquemas.every((t) => !t.includes('"Article"')), `${ruta}: se hereda el JSON-LD de la ruta anterior`);
+    }
   }
   for (const ruta of ['/wiki', '/privacidad', '/acerca-de', '/contacto']) {
     await page.goto(`${BASE}${ruta}/`, { waitUntil: 'networkidle' });
