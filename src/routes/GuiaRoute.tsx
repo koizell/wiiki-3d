@@ -94,9 +94,16 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
     return () => cancelAnimationFrame(frame);
   }, [hash, guia]);
   const reglas = useMemo(() => (guia ? reglasQueSalen(guia, elegidas) : []), [guia, elegidas]);
+  // Sin ninguna respuesta no hay caso que filtrar: se enseña el catálogo
+  // completo (las tarjetas y las acciones, con sus condiciones), igual que
+  // en la exportación estática. Filtrar con el estado vacío dejaba la
+  // etapa 4 en «no sale ninguna acción» y la 3 en un subconjunto: la
+  // primera vista con JavaScript era más pobre que la sin él, y quien
+  // llega desde un buscador o un revisor no ha marcado nada todavía.
+  const sinRespuestas = Object.keys(elegidas).length === 0;
   const tarjetas = useMemo(
-    () => (guia ? conocimientoVisible(guia, elegidas) : []),
-    [guia, elegidas]
+    () => (guia ? (sinRespuestas ? guia.conocimiento : conocimientoVisible(guia, elegidas)) : []),
+    [guia, elegidas, sinRespuestas]
   );
   /**
    * En qué etapa se está leyendo.
@@ -150,10 +157,10 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
         contestadas={contestadas}
         totalPreguntas={guia.diferencial.comprobaciones.length}
         totalVariables={guia.variables.length}
-        acciones={exportEstatico ? guia.reglas.length : reglas.length}
+        acciones={exportEstatico || sinRespuestas ? guia.reglas.length : reglas.length}
         tarjetas={tarjetas.length}
         activa={etapaActiva}
-        catalogoAcciones={exportEstatico}
+        catalogoAcciones={exportEstatico || sinRespuestas}
       />
 
       <EtapaDiferencial
@@ -186,6 +193,7 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
         alternar={alternarVariable}
         reglas={reglas}
         exportEstatico={exportEstatico}
+        sinRespuestas={sinRespuestas}
       />
 
       <EtapaConocimiento
@@ -194,12 +202,14 @@ export default function GuiaRoute({ exportEstatico = false }: { exportEstatico?:
         elegidas={elegidas}
         alternar={alternarVariable}
         exportEstatico={exportEstatico}
+        sinRespuestas={sinRespuestas}
       />
 
       <EtapaRecomendacion
         reglas={reglas}
         metadata={metadata}
-        guia={exportEstatico ? guia : null}
+        guia={guia}
+        catalogo={exportEstatico || sinRespuestas}
         guiaSlug={guia.slug}
       />
 
@@ -381,12 +391,14 @@ function EtapaVariables({
   alternar,
   reglas,
   exportEstatico,
+  sinRespuestas,
 }: {
   guia: Guia;
   elegidas: Record<string, string>;
   alternar: (variable: string, opcion: string) => void;
   reglas: Regla[];
   exportEstatico: boolean;
+  sinRespuestas: boolean;
 }) {
   const variables = variablesEnOrden(guia);
   const necesarias = variables.filter((variable) => variable.necesaria);
@@ -422,6 +434,13 @@ function EtapaVariables({
           Esta guía puede llegar a recomendar <strong>{guia.reglas.length}</strong>{' '}
           acciones; el recetario de más abajo las explica todas con sus condiciones. Si
           activas JavaScript y marcas tu montaje, la lista se estrecha a las que
+          aplican a tu caso.
+        </p>
+      ) : sinRespuestas ? (
+        <p className="etapa-intro">
+          Todavía no has marcado nada: abajo ves el catálogo completo de{' '}
+          <strong>{guia.reglas.length}</strong> acciones, cada una con sus
+          condiciones. En cuanto marques tu montaje, la lista se estrecha a las que
           aplican a tu caso.
         </p>
       ) : (
@@ -483,12 +502,14 @@ function EtapaConocimiento({
   elegidas,
   alternar,
   exportEstatico,
+  sinRespuestas,
 }: {
   guia: Guia;
   tarjetas: Guia['conocimiento'];
   elegidas: Record<string, string>;
   alternar: (variable: string, opcion: string) => void;
   exportEstatico: boolean;
+  sinRespuestas: boolean;
 }) {
   const [primera, ...resto] = tarjetas;
   const pintarTarjeta = (tarjeta: Guia['conocimiento'][number]) => (
@@ -530,7 +551,7 @@ function EtapaConocimiento({
             {pintarTarjeta(primera)}
           </div>
           {resto.length > 0 && (
-            <details className="conocimiento-extra" open={exportEstatico}>
+            <details className="conocimiento-extra" open={exportEstatico || sinRespuestas}>
               <summary>Ver {resto.length} explicaciones más</summary>
               <div className="tarjetas tarjetas--extra">
                 {resto.map(pintarTarjeta)}
@@ -559,27 +580,31 @@ function EtapaConocimiento({
  *
  * ## Los dos modos
  *
- * `guia` llega con valor **sólo** en la exportación estática, y entonces esta etapa
- * publica el recetario completo con las condiciones de cada acción, en vez de
- * la lista filtrada por las respuestas —que en ese render no existen—. En el
- * navegador `guia` es `null` y se pinta la lista calculada, que es el
- * comportamiento de siempre.
+ * En modo catálogo —exportación estática, o navegador con cero respuestas—
+ * esta etapa publica el recetario completo con las condiciones de cada
+ * acción, en vez de la lista filtrada por unas respuestas que no existen.
+ * En cuanto la persona marca algo, manda la lista calculada. La condición
+ * «cero respuestas» es la que hace que la primera vista con JavaScript
+ * contenga las acciones: antes salía el recuadro vacío, que es exactamente
+ * la pantalla sin contenido que un revisor ve primero.
  */
 function EtapaRecomendacion({
   reglas,
   metadata,
   guia,
+  catalogo,
   guiaSlug,
 }: {
   reglas: Guia['reglas'];
   metadata: ProjectMetadata | null;
-  guia: Guia | null;
+  guia: Guia;
+  catalogo: boolean;
   guiaSlug: string;
 }) {
   const resultado = useRef<HTMLElement>(null);
-  useResultadoGuiaVisto(resultado, guiaSlug, reglas.length, guia === null);
+  useResultadoGuiaVisto(resultado, guiaSlug, reglas.length, !catalogo);
 
-  if (guia) return <Recetario guia={guia} />;
+  if (catalogo) return <Recetario guia={guia} />;
 
   return (
     <section ref={resultado} className="etapa etapa--recomendacion" id="recomendacion">
@@ -629,7 +654,7 @@ function EtapaRecomendacion({
 }
 
 /**
- * Etapa 4 sin JavaScript: una acción por regla, con todas sus condiciones juntas.
+ * Etapa 4 en modo catálogo (sin JavaScript o sin respuestas): una acción por regla, con todas sus condiciones juntas.
  *
  * Lleva su propio `id="recomendacion"` porque el atajo de la etapa 2 apunta ahí, y
  * el `<h2>` es el mismo número y el mismo título que en el modo interactivo: el

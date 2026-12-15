@@ -1,7 +1,7 @@
 /** Regresión de atribuciones y barrido de enlaces internos del sitio servido. */
 import assert from 'node:assert/strict';
 import { chromium, request } from 'playwright';
-import { GUIAS, conocimientoVisible } from '../../src/lib/guias.ts';
+import { GUIAS } from '../../src/lib/guias.ts';
 import { arrancarPreview, TIMEOUT_COMPROBACION } from './probe.mjs';
 
 const servidor = await arrancarPreview(5292);
@@ -48,7 +48,10 @@ try {
         assert.equal(response.status(), 200, `${ruta}: no devuelve 200`);
         const guia = GUIAS.find((g) => ruta === `/wiki/${g.slug}/`);
         if (guia) {
-          const esperadas = conocimientoVisible(guia, {}).filter((c) => c.cita);
+          // Con cero respuestas —con y sin JS— la etapa 3 pinta todas las
+          // tarjetas: el subconjunto «visible sin respuestas» era la pantalla
+          // pobre que veía quien llegaba sin marcar nada.
+          const esperadas = guia.conocimiento.filter((c) => c.cita);
           // El modo interactivo usa divulgación progresiva: las tarjetas que no
           // caben en la primera lectura viven en un `<details>` cerrado. Se abre
           // antes de medir visibilidad; así se comprueban todas las citas sin

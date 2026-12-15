@@ -175,8 +175,8 @@ try {
       guia.variablesOpcionales && !guia.opcionalesAbiertas
     );
     comprobar(
-      `${viewport.nombre}: conocimiento extra agrupado y cerrado`,
-      guia.conocimientoExtra && !guia.conocimientoAbierto
+      `${viewport.nombre}: conocimiento completo y abierto sin marcar nada (catálogo)`,
+      guia.conocimientoExtra && guia.conocimientoAbierto
     );
 
     const primeraVariable = page.locator('#montaje .variables--principales .variable').first();
@@ -199,17 +199,20 @@ try {
     }
     comprobar(`${viewport.nombre}: guía sin overflow horizontal`, !guia.desborda);
 
-    const accionVacia = page.locator('.etapa--recomendacion .etapa-vacia a[href="#montaje"]');
-    await accionVacia.scrollIntoViewIfNeeded();
-    const cajaVacia = await accionVacia.boundingBox();
+    // Sin marcar nada, la etapa 4 no es un estado vacío: es el catálogo
+    // completo de acciones con sus condiciones (lo que estrecha marcar).
+    const primeraAccion = page.locator('#recomendacion .accion').first();
+    await primeraAccion.scrollIntoViewIfNeeded();
+    const cajaAccion = await primeraAccion.boundingBox();
     comprobar(
-      `${viewport.nombre}: estado vacío con acción visible`,
-      intersectaViewport(cajaVacia, viewport) && cajaVacia.width >= 44 && cajaVacia.height >= 44,
-      cajaVacia ? `${cajaVacia.width.toFixed(1)}×${cajaVacia.height.toFixed(1)}` : 'sin acción'
+      `${viewport.nombre}: la primera acción del catálogo es visible sin marcar nada`,
+      intersectaViewport(cajaAccion, viewport),
+      cajaAccion ? `${cajaAccion.width.toFixed(1)}×${cajaAccion.height.toFixed(1)}` : 'sin acción'
     );
-    await accionVacia.click();
-    await page.waitForFunction(() => location.hash === '#montaje');
-    comprobar(`${viewport.nombre}: la acción vacía lleva al montaje`, true);
+    comprobar(
+      `${viewport.nombre}: el catálogo trae acciones con condiciones, no sólo títulos`,
+      (await page.locator('#recomendacion .accion-condiciones').count()) > 0
+    );
 
     const pla = page.getByRole('button', { name: /^PLA(?:\s|$)/ });
     const coolPlate = page.getByRole('button', { name: /^Cool Plate(?:\s|$)/ });
@@ -259,7 +262,9 @@ try {
 
   // Los enlaces directos deben abrir sólo el desplegable que contiene el destino.
   for (const caso of [
-    { id: 'v-cama', selector: '#v-cama', noRelacionado: '.conocimiento-extra' },
+    // `.conocimiento-extra` ya no sirve de control: sin respuestas nace
+    // abierto (modo catálogo). «Entender el problema» sí permanece cerrado.
+    { id: 'v-cama', selector: '#v-cama', noRelacionado: '.guia-contexto' },
     { id: 'c-riesgo', selector: '#c-riesgo', noRelacionado: '.variables-opcionales' },
   ]) {
     const contextoDirecto = await navegador.newContext({

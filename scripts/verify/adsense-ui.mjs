@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { createServer } from 'vite';
 import { fileURLToPath } from 'node:url';
 
@@ -215,6 +215,54 @@ try {
   comprobar('metodología: el enlace del analizador apunta a la portada', () => {
     assert.match(metodologia, /<a href="\/"[^>]*>El análisis de G-code<\/a>/);
     assert.doesNotMatch(metodologia, /<a href="\/taller"[^>]*>El análisis de G-code<\/a>/);
+  });
+
+  // Primera vista de una guía CON JavaScript y sin responder nada: es la
+  // pantalla que ve un revisor de AdSense. No puede ser el recuadro vacío
+  // de «no sale ninguna acción» ni un subconjunto de tarjetas: tiene que
+  // contener el catálogo completo, igual que la exportación estática.
+  const { default: GuiaRuta } = await vite.ssrLoadModule('/src/routes/GuiaRoute.tsx');
+  const { AnalysisProvider } = await vite.ssrLoadModule('/src/state/AnalysisContext.tsx');
+  const { ProveedorGuia } = await vite.ssrLoadModule('/src/state/useGuia.tsx');
+  const { default: Validacion } = await vite.ssrLoadModule('/src/routes/ValidacionRoute.tsx');
+  const material = GUIAS.find((g) => g.slug === 'material');
+  assert.ok(material, 'La guía material debe estar registrada');
+  const guiaHtml = renderToStaticMarkup(
+    createElement(AnalysisProvider, null,
+      createElement(ProveedorGuia, null,
+        createElement(MemoryRouter, { initialEntries: ['/wiki/material'] },
+          createElement(Routes, null,
+            createElement(Route, { path: '/wiki/:slug', element: createElement(GuiaRuta) }))))),
+  );
+  const guiaTexto = texto(guiaHtml);
+
+  comprobar('guía JS sin respuestas: la etapa 4 es el recetario completo, no el recuadro vacío', () => {
+    assert.doesNotMatch(guiaTexto, /no sale ninguna acción/);
+    assert.match(guiaTexto, /Todavía no has marcado nada/);
+    assert.equal(
+      (guiaHtml.match(/class="accion-condiciones"/g) ?? []).length,
+      material.reglas.length,
+      'cada acción del catálogo, con sus condiciones, en la primera vista',
+    );
+  });
+
+  comprobar('guía JS sin respuestas: la etapa 3 muestra todas las tarjetas', () => {
+    assert.equal(
+      (guiaHtml.match(/class="tarjeta"/g) ?? []).length,
+      material.conocimiento.length,
+      'ninguna tarjeta filtrada antes de responder',
+    );
+    for (const tarjeta of material.conocimiento) {
+      assert.ok(guiaTexto.includes(tarjeta.titulo), `falta la tarjeta «${tarjeta.titulo}»`);
+    }
+  });
+
+  comprobar('validación: página honesta sin evidencia, sin estados de carga eternos', () => {
+    const html = render(Validacion, { exportEstatico: true });
+    const textoValidacion = texto(html);
+    assert.match(textoValidacion, /Todavía no hay casos reales publicados/);
+    assert.doesNotMatch(textoValidacion, /Preparando evidencia|Cargando evidencia|Tasa de acierto/);
+    assert.doesNotMatch(html, /validacion\/evidencia\.json/);
   });
 } finally {
   await vite.close();

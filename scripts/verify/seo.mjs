@@ -347,13 +347,16 @@ try {
   const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
   comprobar('sitemap sólo con destinos indexables existentes', () => {
     for (const ruta of ['/', '/taller', ...rutas]) assert.ok(sitemap.includes(`<loc>${canonical(ruta)}</loc>`));
-    // URL exacta y no subcadena: `/taller/historial/` contiene «/historial» y sí es indexable.
-    for (const ruta of ['/proyectos', '/historial']) {
+    // URL exacta y no subcadena: `/taller/historial/` contiene «/historial».
+    // Fuera del índice: las pantallas que viven del navegador (historial,
+    // proyectos, historial del taller) y /validacion, que aún no tiene
+    // evidencia que publicar y no debe prometer casos que no existen.
+    for (const ruta of ['/proyectos', '/historial', '/taller/historial', '/validacion']) {
       assert.ok(!sitemap.includes(`<loc>${canonical(ruta)}</loc>`), `${ruta} no debe estar en el sitemap`);
     }
     assert.ok(readFileSync(join(dist, 'robots.txt'), 'utf8').includes(`Sitemap: ${origen}/sitemap.xml`));
   });
-  for (const ruta of ['/proyectos', '/historial']) comprobar(`${ruta}: noindex en HTML`, () => {
+  for (const ruta of ['/proyectos', '/historial', '/taller/historial', '/validacion']) comprobar(`${ruta}: noindex en HTML`, () => {
     assert.ok(readFileSync(join(dist, ruta.slice(1), 'index.html'), 'utf8').includes('noindex, follow'));
   });
   comprobar('404 estático noindex', () => assert.ok(readFileSync(join(dist, '404.html'), 'utf8').includes('noindex, follow')));

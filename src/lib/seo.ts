@@ -61,7 +61,7 @@ export const SEO_PAGINAS: Record<string, { title: string; description: string; p
   },
   '/taller/historial': {
     path: '/taller/historial/', title: 'Historial de cálculos del Taller | wiiki-3d',
-    description: 'Consulta, busca y ordena los cálculos de coste de impresión 3D guardados en tu navegador. Recarga un cálculo en el Taller, duplica, restaura versiones anteriores y exporta todo a CSV.',
+    description: 'Consulta, busca y ordena los cálculos de coste de impresión 3D guardados en tu navegador. Recarga un cálculo en el Taller, duplica, restaura versiones anteriores y exporta todo a CSV.', noindex: true,
   },
   '/acerca-de': {
     path: '/acerca-de/', title: 'Acerca de wiiki-3d: análisis y wiki de impresión 3D',
@@ -101,32 +101,15 @@ export const SEO_PAGINAS: Record<string, { title: string; description: string; p
     path: '/filamentos/', title: 'Catálogo de filamentos 3D: precio, densidad y temperaturas | wiiki-3d',
     description: 'Perfiles de filamento con precio base por kilo, densidad, temperaturas de boquilla y cama y si piden secado: PLA, PETG, ABS, ASA, TPU, PC, PA y soportes. Elige uno y se abre en el Taller con él cargado.',
   },
+  // Sin evidencia que publicar todavía: la página lo dice en su texto, va
+  // fuera del índice (noindex, fuera del sitemap) y sin schema de Dataset.
+  // Anunciar «casos reales con fotos» y una matriz de aciertos sin un solo
+  // caso detrás es exactamente el servicio que no existe que prohíben las
+  // políticas de editores. Cuando haya casos reales, se repuebla y se
+  // vuelve a indexar con el schema que los datos sostengan.
   '/validacion': {
-    path: '/validacion/', title: 'Validación real del analizador: pruebas, casos y matriz de aciertos | wiiki-3d',
-    description: 'Evidencia de primera parte: matriz de validación del analizador de G-code, casos reales con fotos, torres de temperatura y pruebas de impresión en impresoras y filamentos concretos. Sin promesas, solo datos.',
-    schema: {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: 'Validación real del analizador: pruebas, casos y matriz de aciertos',
-      description: 'Evidencia de primera parte: matriz de validación del analizador de G-code, casos reales con fotos, torres de temperatura y pruebas de impresión en impresoras y filamentos concretos. Sin promesas, solo datos.',
-      inLanguage: 'es',
-      url: 'https://wiiki-3d.com/validacion/',
-      mainEntityOfPage: 'https://wiiki-3d.com/validacion/',
-      author: {
-        '@type': 'Organization',
-        name: 'wiiki-3d',
-        url: 'https://wiiki-3d.com'
-      },
-      publisher: { '@type': 'Organization', name: 'wiiki-3d' },
-      dateModified: '2025-01-15',
-      hasPart: {
-        '@type': 'Dataset',
-        name: 'Matriz de validación del analizador',
-        description: 'Matriz de confusión del analizador de G-code con condiciones reales vs predichas',
-        variableMeasured: 'Precisión del analizador por condición de impresión',
-        measurementTechnique: 'Validación cruzada con casos reales de impresión 3D'
-      }
-    }
+    path: '/validacion/', title: 'Validación del analizador, todavía sin casos | wiiki-3d',
+    description: 'wiiki-3d aún no publica casos reales de validación del analizador. Aquí se declarará el protocolo con el que se recogerán —entrada, análisis y resultado— cuando existan.', noindex: true,
   },
   '/historial': {
     path: '/historial/', title: 'Historial local de análisis | wiiki-3d',

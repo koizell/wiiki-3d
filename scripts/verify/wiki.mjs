@@ -21,9 +21,9 @@
  *   alternativo, y que el buscador filtre de verdad.
  * - **El diferencial**: que tenga salida, que el enlace lleve a la guía que dice, y
  *   que al entrar se limpien las respuestas de la guía anterior.
- * - **El cálculo**: que marcar una variable añada acciones, que cambiarla las
- *   recalcule, que desmarcarla las quite, y que no se cuele ninguna recomendación con
- *   una variable sin contestar.
+ * - **El cálculo**: que sin marcar nada se vea el catálogo completo, que marcar
+ *   una variable estreche la lista a lo que el motor calcula, que cambiarla la
+ *   recalcule, y que desmarcarla vuelva a coincidir con el motor.
  * - **El carril**: que en las rutas de la wiki sustituya al panel de análisis, que
  *   pinte lo que se ha marcado, y que no vuelva a decir «sube un archivo».
  * - **El panel**: que siga enlazando a la guía desde el campo que explica, que el
@@ -84,7 +84,7 @@ const BASE = process.env.BASE_URL ?? servidor?.base ?? 'http://127.0.0.1:4174';
  * comprobar es que **la web** está bien: leerlo de otro sitio comprobaría una lista
  * paralela, que es justo el segundo sitio que puede desfasarse.
  */
-const { GUIAS, compararValor } = await import('../../src/lib/guias.ts');
+const { GUIAS, compararValor, reglasQueSalen } = await import('../../src/lib/guias.ts');
 const SLUGS = GUIAS.map((g) => g.slug);
 
 if (SLUGS.length === 0) {
@@ -435,13 +435,30 @@ try {
         rielVariables: document.querySelectorAll('.riel-variables li').length,
         vacia: !!document.querySelector('.etapa--recomendacion .etapa-vacia'),
         botonesMarcados: document.querySelectorAll('.chip--activo[aria-pressed="true"]').length,
+        marcadas: [...document.querySelectorAll('.chip--activo')].map((chip) => ({
+          variable: chip.closest('fieldset')?.querySelector('.variable-texto')?.textContent?.trim(),
+          opcion: chip.querySelector('.chip-texto')?.textContent?.trim(),
+        })),
       }));
+
+    /** Acciones que el motor espera para las opciones marcadas en el DOM. */
+    const esperadasSegunMarcas = (marcas) => {
+      const elegidas = {};
+      for (const { variable, opcion } of marcas) {
+        const v = guia.variables.find((x) => x.etiqueta === variable);
+        const o = v?.opciones.find((x) => x.etiqueta === opcion);
+        if (v && o) elegidas[v.id] = o.id;
+      }
+      return Object.keys(elegidas).length === 0
+        ? guia.reglas.length
+        : reglasQueSalen(guia, elegidas).length;
+    };
 
     const inicial = await leer();
     comprobar(
-      'sin marcar nada no se inventa ninguna acción',
-      inicial.acciones === 0 && inicial.vacia,
-      `${inicial.acciones} acciones, aviso presente: ${inicial.vacia}`
+      'sin marcar nada se muestra el catálogo completo de acciones, con sus condiciones',
+      inicial.acciones === guia.reglas.length && !inicial.vacia,
+      `${inicial.acciones} acciones de ${guia.reglas.length}, aviso de vacío presente: ${inicial.vacia}`
     );
     comprobar('el riel empieza a cero', inicial.rielCifra === '0' && inicial.rielBarra === '0%', `"${inicial.rielCifra}" · ${inicial.rielBarra}`);
     comprobar('pero sí hay conocimiento de partida', inicial.tarjetas > 0, `${inicial.tarjetas} tarjetas`);
@@ -536,9 +553,9 @@ try {
         `${marcadasAhora.length} -> ${despues.activas.length} activas · "${etiqueta}" sigue: ${despues.activas.includes(etiqueta)}`
       );
       comprobar(
-        'y desmarcar quita acciones, no sólo las pinta de otro color',
-        despues.acciones <= antesDeDesmarcar.acciones,
-        `${antesDeDesmarcar.acciones} -> ${despues.acciones} acciones`
+        'y desmarcar recalcula la lista según el motor, no sólo la repinta',
+        despues.acciones === esperadasSegunMarcas(despues.marcadas),
+        `${antesDeDesmarcar.acciones} -> ${despues.acciones} acciones (esperadas según marcas: ${esperadasSegunMarcas(despues.marcadas)})`
       );
     }
 
