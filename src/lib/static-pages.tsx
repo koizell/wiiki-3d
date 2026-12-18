@@ -24,6 +24,62 @@ import { ProveedorGuia } from '../state/useGuia.tsx';
 import { GUIAS } from './guias';
 import { SEO_PAGINAS, seoGuia } from './seo';
 import type { SeoPagina } from './seo';
+import { calcularCosteCompleto } from './coste-pro';
+import { formatearMoneda } from './coste-pro/format';
+
+/**
+ * El caso trabajado que comparten `/taller` y `/taller/comparar`.
+ *
+ * Las cifras **no se escriben aquí**: las calcula el mismo motor que usa la
+ * herramienta con un caso concreto y declarado (100 g de PLA Basic en una
+ * Bambu Lab A1, 2 h, electricidad de España). Si cambia un precio del
+ * catálogo, cambia el ejemplo; no puede quedarse una cifra vieja en la
+ * página mientras la calculadora da otra.
+ */
+const EJEMPLO_TALLER = {
+  filamentoPrincipalG: 100,
+  tiempoImpresionSeg: 2 * 3600,
+  impresoraId: 'bambu-a1',
+  filamentoPrincipalId: 'bambu-pla-basic',
+  moneda: 'EUR' as const,
+  precioVenta: 10,
+  marketplaceFeePct: 6.5,
+} as const;
+
+function costeDelEjemplo() {
+  const base = {
+    filamentoPrincipalG: EJEMPLO_TALLER.filamentoPrincipalG,
+    tiempoImpresionSeg: EJEMPLO_TALLER.tiempoImpresionSeg,
+    impresoraId: EJEMPLO_TALLER.impresoraId,
+    filamentoPrincipalId: EJEMPLO_TALLER.filamentoPrincipalId,
+    moneda: EJEMPLO_TALLER.moneda,
+  };
+  return {
+    sinVenta: calcularCosteCompleto({ ...base, extras: { marketplaceFeePct: EJEMPLO_TALLER.marketplaceFeePct } }),
+    conVenta: calcularCosteCompleto({
+      ...base,
+      precioVenta: EJEMPLO_TALLER.precioVenta,
+      extras: { marketplaceFeePct: EJEMPLO_TALLER.marketplaceFeePct },
+    }),
+  };
+}
+
+/** El desglose de un resultado del motor, tal cual sale. */
+function Desglose({ resultado }: { resultado: ReturnType<typeof calcularCosteCompleto> }) {
+  return (
+    <dl className="ejemplo-desglose">
+      {resultado.conceptos.map((concepto) => (
+        <div key={concepto.key}>
+          <dt>{concepto.label}</dt>
+          <dd>
+            {formatearMoneda(concepto.amount, resultado.moneda)}
+            <span className="ejemplo-detalle">{concepto.detail}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 /**
  * Las páginas que se exportan a HTML estático.
@@ -139,6 +195,9 @@ function PaginaHerramienta({
 
 /** El texto de `/taller`: qué calcula, con qué, y qué no. */
 function TallerProEstatico() {
+  const { sinVenta, conVenta } = costeDelEjemplo();
+  const filamento = sinVenta.conceptos.find((concepto) => concepto.category === 'filamento');
+  const electricidad = sinVenta.conceptos.find((concepto) => concepto.category === 'electricidad');
   return (
     <PaginaHerramienta
       titulo="Taller Pro: Calculadora de coste y ganancia de impresión 3D"
@@ -171,9 +230,41 @@ function TallerProEstatico() {
         <li>Coste total desglosado con % por categoría</li>
         <li>Ganancia absoluta, % margen y ROI si hay precio venta</li>
         <li>Precio sugerido si defines margen objetivo</li>
-        <li>Línea de verificación audible: "100,00 g ÷ 1000 × 20,00 €/kg = 2,00 €"</li>
-        <li>Exportación CSV, copia verificación, compartir URL</li>
+        <li>Línea de verificación reproducible: gramos ÷ 1000 × precio por kilo</li>
+        <li>Exportación CSV, copia de la verificación, compartir URL</li>
       </ul>
+
+      <h2>Un caso resuelto</h2>
+      <p>
+        Una pieza de 100 g en PLA Basic de Bambu Lab, 2 h de impresión en una
+        Bambu Lab A1, con la electricidad de España (
+        {formatearMoneda(sinVenta.precioElectricidadKwh, 'EUR')}/kWh). Esto es lo
+        que devuelve el motor, concepto a concepto:
+      </p>
+      <Desglose resultado={sinVenta} />
+      <p>
+        La línea de verificación que da la herramienta es{' '}
+        <code>{sinVenta.lineaVerificacion}</code>. El filamento (
+        {formatearMoneda(filamento?.amount ?? 0, 'EUR')}) es casi todo el coste;
+        la electricidad de dos horas ({formatearMoneda(electricidad?.amount ?? 0, 'EUR')})
+        es la parte más pequeña.
+      </p>
+      {conVenta.ganancia && (
+        <p>
+          Vendida a {formatearMoneda(EJEMPLO_TALLER.precioVenta, 'EUR')} con un{' '}
+          {EJEMPLO_TALLER.marketplaceFeePct} % de comisión de marketplace: coste
+          total {formatearMoneda(conVenta.totalCoste, 'EUR')}, ganancia{' '}
+          <strong>{formatearMoneda(conVenta.ganancia.margenAbsoluto, 'EUR')}</strong>{' '}
+          ({conVenta.ganancia.margenPorcentaje} % de margen,{' '}
+          {conVenta.ganancia.roi} % de ROI).
+        </p>
+      )}
+      <p>
+        Son los valores del catálogo de este sitio: precios de filamento publicados
+        por el fabricante y consumo declarado de la impresora. Con tu máquina y tu
+        filamento cambian los números, no las cuentas.
+      </p>
+
       <h2>Con qué se combina</h2>
       <p>
         Con la guía de <a href="/wiki/material">material</a> para entender por qué dos
@@ -188,6 +279,9 @@ function TallerProEstatico() {
 
 /** El texto de `/taller/comparar`: qué compara y qué no. */
 function CompararEstatico() {
+  const { sinVenta } = costeDelEjemplo();
+  const precioComprar = 25;
+  const precioEncargar = 45;
   return (
     <PaginaHerramienta
       titulo="Comparativa: Hacer vs Comprar vs Encargar"
@@ -214,8 +308,46 @@ function CompararEstatico() {
         <li>Soporte técnico post-venta (solo servicios lo ofrecen)</li>
         <li>Garantías legales (comprar tiene más protección)</li>
       </ul>
-      <p className="inicio-estatico-aviso">
-        Para comparar hace falta JavaScript: introduce tus datos o ven desde Taller Pro con un G-code cargado.
+
+      <h2>Un caso resuelto</h2>
+      <p>
+        La misma pieza del Taller —100 g de PLA Basic, 2 h en una Bambu Lab A1,
+        electricidad de España— frente a comprarla o encargarla, suponiendo{' '}
+        {formatearMoneda(precioComprar, 'EUR')} de compra y{' '}
+        {formatearMoneda(precioEncargar, 'EUR')} de servicio (los dos se editan en
+        la herramienta):
+      </p>
+      <dl className="ejemplo-desglose">
+        <div>
+          <dt>Hacerlo tú</dt>
+          <dd>
+            {formatearMoneda(sinVenta.totalCoste, 'EUR')}
+            <span className="ejemplo-detalle">
+              filamento, electricidad, amortización y mantenimiento · 2 h
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>Comprar hecho</dt>
+          <dd>
+            {formatearMoneda(precioComprar, 'EUR')}
+            <span className="ejemplo-detalle">precio supuesto de mercado · 2–5 días</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Encargar a servicio</dt>
+          <dd>
+            {formatearMoneda(precioEncargar, 'EUR')}
+            <span className="ejemplo-detalle">precio supuesto de servicio · 5–10 días</span>
+          </dd>
+        </div>
+      </dl>
+      <p>
+        Para esta pieza, imprimir cuesta {formatearMoneda(sinVenta.totalCoste, 'EUR')}
+        : la diferencia con los otros dos precios es lo que cobran quien la vende
+        o quien la fabrica. Pero comprar llega antes y sin riesgo de fallo de
+        impresión, y un servicio abre materiales que una FDM doméstica no imprime.
+        La comparativa no elige por ti: enseña los tres números con tus datos.
       </p>
     </PaginaHerramienta>
   );

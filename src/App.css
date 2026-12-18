@@ -702,6 +702,70 @@ body {
   color: var(--danger);
 }
 
+/* Las dos acciones de la zona de subida: elegir un archivo o abrir el ejemplo. */
+.upload-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+}
+
+/*
+ * La nota del ejemplo es más pequeña que la promesa de formatos: no es una
+ * instrucción, es la letra pequeña de lo que hace el segundo botón.
+ */
+.upload-zone p.upload-nota {
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+  font-size: var(--texto-sm);
+}
+
+/*
+ * El desglose del caso trabajado en las páginas estáticas del taller.
+ * Una fila por concepto, con la cifra a la derecha para poder compararlas
+ * de un vistazo, y el detalle del motor debajo en pequeño.
+ */
+.ejemplo-desglose {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radio-md);
+  background: var(--bg-2);
+}
+
+.ejemplo-desglose > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.ejemplo-desglose > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.ejemplo-desglose dt {
+  font-weight: 600;
+}
+
+.ejemplo-desglose dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ejemplo-detalle {
+  display: block;
+  font-size: var(--texto-sm);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
 /* --- El motivo de plano: la rejilla del lienzo ---------------------------- *
  *
  * La rejilla va en la **portada**, y sólo en la portada. Es el lienzo de

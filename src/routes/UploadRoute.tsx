@@ -63,6 +63,31 @@ function UploadRoute() {
   const { clearFile, openFilePicker, loadFile } = useAnalysisActions();
   const [arrastrando, setArrastrando] = useState(false);
   const [errorSubida, setErrorSubida] = useState('');
+  const [cargandoEjemplo, setCargandoEjemplo] = useState(false);
+
+  /*
+   * Abrir un G-code de ejemplo sin que nadie tenga que descargarlo y volver a
+   * subirlo. Es la demostración de la herramienta en un clic: antes había que
+   * ir a /acerca-de, bajar el archivo y elegirlo a mano, y quien llega a mirar
+   * el sitio —un revisor incluido— rara vez hace ese recorrido. El archivo es
+   * del propio sitio, así que tampoco sale nada del navegador.
+   */
+  const probarEjemplo = async () => {
+    if (cargandoEjemplo) return;
+    setCargandoEjemplo(true);
+    setErrorSubida('');
+    try {
+      const nombre = 'analizador-sintetico-con-gramos.gcode';
+      const respuesta = await fetch(`/ejemplos/${nombre}`);
+      if (!respuesta.ok) throw new Error(`No se pudo abrir el ejemplo (${respuesta.status}).`);
+      const texto = await respuesta.text();
+      loadFile(new File([texto], nombre, { type: 'text/plain' }));
+    } catch (error) {
+      setErrorSubida(error instanceof Error ? error.message : 'No se pudo abrir el ejemplo.');
+    } finally {
+      setCargandoEjemplo(false);
+    }
+  };
 
   const viewerFormat = isViewerFormat(fileType) ? fileType : null;
   const showGcodeNotice = fileType === "gcode";
@@ -202,13 +227,27 @@ function UploadRoute() {
     <p>
       <strong>STL:</strong> visor 3D y revisión local de la malla. <strong>3MF:</strong> visor 3D; los proyectos pueden incluir datos de impresión. <strong>OBJ:</strong> visor 3D.
     </p>
-    <button
-      type="button"
-      className="btn-primary"
-      onClick={openFilePicker}
-    >
-      Seleccionar Archivo
-    </button>
+    <div className="upload-acciones">
+      <button
+        type="button"
+        className="btn-primary"
+        onClick={openFilePicker}
+      >
+        Seleccionar Archivo
+      </button>
+      <button
+        type="button"
+        className="btn-ghost"
+        onClick={probarEjemplo}
+        disabled={cargandoEjemplo}
+      >
+        {cargandoEjemplo ? 'Abriendo el ejemplo…' : 'Probar con un ejemplo'}
+      </button>
+    </div>
+    <p className="upload-nota">
+      El ejemplo es un G-code sintético incluido en el sitio: se analiza igual que
+      el tuyo y no sale de tu navegador.
+    </p>
     {errorSubida && <p role="alert">{errorSubida}</p>}
   </div>
         </Inicio>

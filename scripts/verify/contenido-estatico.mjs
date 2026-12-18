@@ -48,13 +48,43 @@ try {
     return { html: pagina.html, texto: texto(pagina.html) };
   };
 
+  const { calcularCosteCompleto } = await vite.ssrLoadModule('/src/lib/coste-pro/index.ts');
+  const { formatearMoneda } = await vite.ssrLoadModule('/src/lib/coste-pro/format.ts');
+  const normalizar = (s) => s.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+  const costeEjemplo = calcularCosteCompleto({
+    filamentoPrincipalG: 100,
+    tiempoImpresionSeg: 7200,
+    impresoraId: 'bambu-a1',
+    filamentoPrincipalId: 'bambu-pla-basic',
+    moneda: 'EUR',
+  });
+
   const taller = porRuta('/taller/');
   comprobar('taller: la explicación pública incluye la conversión de gramos a kilogramos', () => {
     assert.match(taller.texto, /÷ 1000/);
     assert.doesNotMatch(taller.texto, /Gramos de filamento × precio por kilogramo\./);
   });
   comprobar('taller: el ejemplo coincide con la línea que calcula la herramienta', () => {
-    assert.match(taller.texto, /100,00 g ÷ 1000 × 20,00 €\/kg = 2,00 €/);
+    assert.ok(
+      taller.texto.includes(normalizar(costeEjemplo.lineaVerificacion)),
+      `la página no contiene «${costeEjemplo.lineaVerificacion}»`
+    );
+    assert.ok(
+      taller.texto.includes(normalizar(formatearMoneda(costeEjemplo.totalCoste, 'EUR'))),
+      `la página no contiene el total ${formatearMoneda(costeEjemplo.totalCoste, 'EUR')}`
+    );
+  });
+
+  const comparar = porRuta('/taller/comparar/');
+  comprobar('comparar: el caso trabajado usa el mismo coste que el motor', () => {
+    assert.ok(comparar.texto.includes(normalizar(formatearMoneda(costeEjemplo.totalCoste, 'EUR'))));
+    assert.match(comparar.texto, /Hacerlo tú/);
+    assert.match(comparar.texto, /Comprar hecho/);
+    assert.match(comparar.texto, /Encargar a servicio/);
+  });
+  comprobar('comparar: el aviso de JavaScript aparece una sola vez', () => {
+    const veces = (comparar.texto.match(/Para comparar hace falta JavaScript/g) ?? []).length;
+    assert.equal(veces, 1, `aparece ${veces} veces`);
   });
 
   const guerra = porRuta('/wiki/warping-pla/');

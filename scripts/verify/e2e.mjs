@@ -1,4 +1,4 @@
-/** Diez pruebas end-to-end de los flujos de archivo, guía, taller y preferencias.
+/** Once pruebas end-to-end de los flujos de archivo, guía, taller y preferencias.
 
  * Lo que comprueba cada escenario:
 
@@ -35,6 +35,10 @@
  * 10. **La máquina elegida.** Elegir máquina en el pre-flight, comprobar que
  *     queda en `localStorage`, que el cambio se avisa con el evento
  *     `wiiki-maquina-cambio` y que la elección sobrevive a una recarga.
+ *
+ * 11. **El ejemplo en un clic.** Pulsar «Probar con un ejemplo» en la portada y
+ *     exigir que se abra el G-code del sitio con su panel de análisis, sin
+ *     descargar ni volver a subir nada.
  *
  * Uso:  npm run verify:e2e
  * Sale con código 1 si algo falla.
@@ -620,6 +624,20 @@ try {
       'la SPA no debe duplicar ni omitir page_view',
     );
     assert.ok(!JSON.stringify(eventos).includes(canario), 'la analítica no puede contener el filename ni el G-code');
+    assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
+  });
+
+  // ── 11. El ejemplo en un clic ────────────────────────────────────────────
+  // La primera pantalla tiene que poder demostrar la herramienta sin que
+  // nadie descargue un archivo y lo vuelva a subir.
+  await probar('el botón de ejemplo abre un G-code del propio sitio', 1280, 900, async (p, errores) => {
+    await p.getByRole('button', { name: 'Probar con un ejemplo' }).click();
+    await p.locator('.panel-body').waitFor({ timeout: 15000 });
+    assert.match(
+      await p.locator('.file-name').innerText(),
+      /analizador-sintetico-con-gramos\.gcode/,
+      'el nombre del ejemplo no aparece como archivo abierto',
+    );
     assert.equal(errores.length, 0, `errores de consola: ${errores.join(' | ')}`);
   });
 } finally {
